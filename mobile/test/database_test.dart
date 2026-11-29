@@ -1228,6 +1228,122 @@ void main() {
     expect(device, isNull);
   });
 
+  group('Printer Settings', () {
+    test('Database can save and retrieve printer settings', () async {
+      await createRoleFixture();
+      await createDeviceFixture();
+
+      final now = DateTime.now();
+
+      await database
+          .into(database.printerSettings)
+          .insert(
+            PrinterSettingsCompanion.insert(
+              id: 'printer-setting-001',
+              deviceId: 'device-001',
+              printerName: 'Thermal Printer',
+              printerAddress: 'AA:BB:CC:DD:EE:FF',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      final settings = await database
+          .select(database.printerSettings)
+          .getSingle();
+
+      expect(settings.id, 'printer-setting-001');
+      expect(settings.deviceId, 'device-001');
+      expect(settings.printerName, 'Thermal Printer');
+      expect(settings.printerAddress, 'AA:BB:CC:DD:EE:FF');
+      expect(settings.paperWidth, 'mm58');
+    });
+
+    test('A device cannot have multiple printer configurations', () async {
+      await createRoleFixture();
+      await createDeviceFixture();
+
+      final now = DateTime.now();
+
+      await database
+          .into(database.printerSettings)
+          .insert(
+            PrinterSettingsCompanion.insert(
+              id: 'printer-setting-001',
+              deviceId: 'device-001',
+              printerName: 'First Printer',
+              printerAddress: 'AA:BB:CC:DD:EE:01',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      await expectLater(
+        database
+            .into(database.printerSettings)
+            .insert(
+              PrinterSettingsCompanion.insert(
+                id: 'printer-setting-002',
+                deviceId: 'device-001',
+                printerName: 'Second Printer',
+                printerAddress: 'AA:BB:CC:DD:EE:02',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            ),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('Printer settings require a registered device', () async {
+      final now = DateTime.now();
+
+      await expectLater(
+        database
+            .into(database.printerSettings)
+            .insert(
+              PrinterSettingsCompanion.insert(
+                id: 'printer-setting-001',
+                deviceId: 'unknown-device',
+                printerName: 'Thermal Printer',
+                printerAddress: 'AA:BB:CC:DD:EE:FF',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            ),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('Deleting a device also deletes its printer settings', () async {
+      await createRoleFixture();
+      await createDeviceFixture();
+
+      final now = DateTime.now();
+
+      await database
+          .into(database.printerSettings)
+          .insert(
+            PrinterSettingsCompanion.insert(
+              id: 'printer-setting-001',
+              deviceId: 'device-001',
+              printerName: 'Thermal Printer',
+              printerAddress: 'AA:BB:CC:DD:EE:FF',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      await (database.delete(
+        database.devices,
+      )..where((device) => device.id.equals('device-001'))).go();
+
+      final settings = await database.select(database.printerSettings).get();
+
+      expect(settings, isEmpty);
+    });
+  });
+
   test('Deleting a business also deletes its registered devices', () async {
     await createRoleFixture();
     await createDeviceFixture();
@@ -1245,7 +1361,7 @@ void main() {
     expect(devicesAfter, isEmpty);
   });
 
-  test('Version 10 database upgrades successfully to version 14', () async {
+  test('Version 10 database upgrades successfully to version 15', () async {
     await database.close();
     databaseClosed = true;
     final legacyDatabase = AppDatabase(
@@ -1307,7 +1423,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(versionResult.read<int>('user_version'), 14);
+    expect(versionResult.read<int>('user_version'), 15);
 
     final categoriesResult = await legacyDatabase.customSelect('''
   SELECT name
@@ -1317,6 +1433,15 @@ void main() {
 ''').get();
 
     expect(categoriesResult, hasLength(1));
+
+    final printerSettingsResult = await legacyDatabase.customSelect('''
+  SELECT name
+  FROM sqlite_master
+  WHERE type = 'table'
+    AND name = 'printer_settings'
+''').get();
+
+    expect(printerSettingsResult, hasLength(1));
 
     // Verify product and inventory tables were created.
     final productTables = await legacyDatabase.customSelect('''

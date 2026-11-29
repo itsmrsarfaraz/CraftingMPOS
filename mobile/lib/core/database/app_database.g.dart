@@ -7548,6 +7548,491 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovement> {
   }
 }
 
+class $PrinterSettingsTable extends PrinterSettings
+    with TableInfo<$PrinterSettingsTable, PrinterSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PrinterSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES devices (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _printerNameMeta = const VerificationMeta(
+    'printerName',
+  );
+  @override
+  late final GeneratedColumn<String> printerName = GeneratedColumn<String>(
+    'printer_name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 150,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _printerAddressMeta = const VerificationMeta(
+    'printerAddress',
+  );
+  @override
+  late final GeneratedColumn<String> printerAddress = GeneratedColumn<String>(
+    'printer_address',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 17,
+      maxTextLength: 17,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paperWidthMeta = const VerificationMeta(
+    'paperWidth',
+  );
+  @override
+  late final GeneratedColumn<String> paperWidth = GeneratedColumn<String>(
+    'paper_width',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('mm58'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deviceId,
+    printerName,
+    printerAddress,
+    paperWidth,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'printer_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PrinterSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('printer_name')) {
+      context.handle(
+        _printerNameMeta,
+        printerName.isAcceptableOrUnknown(
+          data['printer_name']!,
+          _printerNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_printerNameMeta);
+    }
+    if (data.containsKey('printer_address')) {
+      context.handle(
+        _printerAddressMeta,
+        printerAddress.isAcceptableOrUnknown(
+          data['printer_address']!,
+          _printerAddressMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_printerAddressMeta);
+    }
+    if (data.containsKey('paper_width')) {
+      context.handle(
+        _paperWidthMeta,
+        paperWidth.isAcceptableOrUnknown(data['paper_width']!, _paperWidthMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PrinterSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PrinterSetting(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      printerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}printer_name'],
+      )!,
+      printerAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}printer_address'],
+      )!,
+      paperWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paper_width'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PrinterSettingsTable createAlias(String alias) {
+    return $PrinterSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class PrinterSetting extends DataClass implements Insertable<PrinterSetting> {
+  final String id;
+  final String deviceId;
+  final String printerName;
+  final String printerAddress;
+  final String paperWidth;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const PrinterSetting({
+    required this.id,
+    required this.deviceId,
+    required this.printerName,
+    required this.printerAddress,
+    required this.paperWidth,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['device_id'] = Variable<String>(deviceId);
+    map['printer_name'] = Variable<String>(printerName);
+    map['printer_address'] = Variable<String>(printerAddress);
+    map['paper_width'] = Variable<String>(paperWidth);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PrinterSettingsCompanion toCompanion(bool nullToAbsent) {
+    return PrinterSettingsCompanion(
+      id: Value(id),
+      deviceId: Value(deviceId),
+      printerName: Value(printerName),
+      printerAddress: Value(printerAddress),
+      paperWidth: Value(paperWidth),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PrinterSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PrinterSetting(
+      id: serializer.fromJson<String>(json['id']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      printerName: serializer.fromJson<String>(json['printerName']),
+      printerAddress: serializer.fromJson<String>(json['printerAddress']),
+      paperWidth: serializer.fromJson<String>(json['paperWidth']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'printerName': serializer.toJson<String>(printerName),
+      'printerAddress': serializer.toJson<String>(printerAddress),
+      'paperWidth': serializer.toJson<String>(paperWidth),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PrinterSetting copyWith({
+    String? id,
+    String? deviceId,
+    String? printerName,
+    String? printerAddress,
+    String? paperWidth,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => PrinterSetting(
+    id: id ?? this.id,
+    deviceId: deviceId ?? this.deviceId,
+    printerName: printerName ?? this.printerName,
+    printerAddress: printerAddress ?? this.printerAddress,
+    paperWidth: paperWidth ?? this.paperWidth,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PrinterSetting copyWithCompanion(PrinterSettingsCompanion data) {
+    return PrinterSetting(
+      id: data.id.present ? data.id.value : this.id,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      printerName: data.printerName.present
+          ? data.printerName.value
+          : this.printerName,
+      printerAddress: data.printerAddress.present
+          ? data.printerAddress.value
+          : this.printerAddress,
+      paperWidth: data.paperWidth.present
+          ? data.paperWidth.value
+          : this.paperWidth,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrinterSetting(')
+          ..write('id: $id, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('printerName: $printerName, ')
+          ..write('printerAddress: $printerAddress, ')
+          ..write('paperWidth: $paperWidth, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deviceId,
+    printerName,
+    printerAddress,
+    paperWidth,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PrinterSetting &&
+          other.id == this.id &&
+          other.deviceId == this.deviceId &&
+          other.printerName == this.printerName &&
+          other.printerAddress == this.printerAddress &&
+          other.paperWidth == this.paperWidth &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PrinterSettingsCompanion extends UpdateCompanion<PrinterSetting> {
+  final Value<String> id;
+  final Value<String> deviceId;
+  final Value<String> printerName;
+  final Value<String> printerAddress;
+  final Value<String> paperWidth;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PrinterSettingsCompanion({
+    this.id = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.printerName = const Value.absent(),
+    this.printerAddress = const Value.absent(),
+    this.paperWidth = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PrinterSettingsCompanion.insert({
+    required String id,
+    required String deviceId,
+    required String printerName,
+    required String printerAddress,
+    this.paperWidth = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       deviceId = Value(deviceId),
+       printerName = Value(printerName),
+       printerAddress = Value(printerAddress),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<PrinterSetting> custom({
+    Expression<String>? id,
+    Expression<String>? deviceId,
+    Expression<String>? printerName,
+    Expression<String>? printerAddress,
+    Expression<String>? paperWidth,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deviceId != null) 'device_id': deviceId,
+      if (printerName != null) 'printer_name': printerName,
+      if (printerAddress != null) 'printer_address': printerAddress,
+      if (paperWidth != null) 'paper_width': paperWidth,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PrinterSettingsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? deviceId,
+    Value<String>? printerName,
+    Value<String>? printerAddress,
+    Value<String>? paperWidth,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PrinterSettingsCompanion(
+      id: id ?? this.id,
+      deviceId: deviceId ?? this.deviceId,
+      printerName: printerName ?? this.printerName,
+      printerAddress: printerAddress ?? this.printerAddress,
+      paperWidth: paperWidth ?? this.paperWidth,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (printerName.present) {
+      map['printer_name'] = Variable<String>(printerName.value);
+    }
+    if (printerAddress.present) {
+      map['printer_address'] = Variable<String>(printerAddress.value);
+    }
+    if (paperWidth.present) {
+      map['paper_width'] = Variable<String>(paperWidth.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrinterSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('printerName: $printerName, ')
+          ..write('printerAddress: $printerAddress, ')
+          ..write('paperWidth: $paperWidth, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7572,6 +8057,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProductCodesTable productCodes = $ProductCodesTable(this);
   late final $BranchStocksTable branchStocks = $BranchStocksTable(this);
   late final $StockMovementsTable stockMovements = $StockMovementsTable(this);
+  late final $PrinterSettingsTable printerSettings = $PrinterSettingsTable(
+    this,
+  );
   late final Index branchesBusinessCodeUnique = Index(
     'branches_business_code_unique',
     'CREATE UNIQUE INDEX branches_business_code_unique ON branches (business_id, code)',
@@ -7668,6 +8156,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'stock_movements_reference_index',
     'CREATE INDEX stock_movements_reference_index ON stock_movements (business_id, reference_type, reference_id)',
   );
+  late final Index printerSettingsDeviceIdUnique = Index(
+    'printer_settings_device_id_unique',
+    'CREATE UNIQUE INDEX printer_settings_device_id_unique ON printer_settings (device_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7688,6 +8180,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     productCodes,
     branchStocks,
     stockMovements,
+    printerSettings,
     branchesBusinessCodeUnique,
     branchesBusinessIdIdUnique,
     usersBusinessUsernameUnique,
@@ -7712,6 +8205,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockMovementsBusinessVariantCreatedIndex,
     stockMovementsTransferGroupIndex,
     stockMovementsReferenceIndex,
+    printerSettingsDeviceIdUnique,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7784,6 +8278,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('products', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'devices',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('printer_settings', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -11695,6 +12196,26 @@ final class $$DevicesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$PrinterSettingsTable, List<PrinterSetting>>
+  _printerSettingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.printerSettings,
+    aliasName: 'devices__id__printer_settings__device_id',
+  );
+
+  $$PrinterSettingsTableProcessedTableManager get printerSettingsRefs {
+    final manager = $$PrinterSettingsTableTableManager(
+      $_db,
+      $_db.printerSettings,
+    ).filter((f) => f.deviceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _printerSettingsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$DevicesTableFilterComposer
@@ -11777,6 +12298,31 @@ class $$DevicesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> printerSettingsRefs(
+    Expression<bool> Function($$PrinterSettingsTableFilterComposer f) f,
+  ) {
+    final $$PrinterSettingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.printerSettings,
+      getReferencedColumn: (t) => t.deviceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrinterSettingsTableFilterComposer(
+            $db: $db,
+            $table: $db.printerSettings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -11934,6 +12480,31 @@ class $$DevicesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> printerSettingsRefs<T extends Object>(
+    Expression<T> Function($$PrinterSettingsTableAnnotationComposer a) f,
+  ) {
+    final $$PrinterSettingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.printerSettings,
+      getReferencedColumn: (t) => t.deviceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrinterSettingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.printerSettings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$DevicesTableTableManager
@@ -11949,7 +12520,7 @@ class $$DevicesTableTableManager
           $$DevicesTableUpdateCompanionBuilder,
           (Device, $$DevicesTableReferences),
           Device,
-          PrefetchHooks Function({bool businessId})
+          PrefetchHooks Function({bool businessId, bool printerSettingsRefs})
         > {
   $$DevicesTableTableManager(_$AppDatabase db, $DevicesTable table)
     : super(
@@ -12026,45 +12597,69 @@ class $$DevicesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({businessId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (businessId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.businessId,
-                        referencedTable: $$DevicesTableReferences
-                            ._businessIdTable(db),
-                        referencedColumn: $$DevicesTableReferences
-                            ._businessIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({businessId = false, printerSettingsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (printerSettingsRefs) db.printerSettings,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (businessId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.businessId,
+                            referencedTable: $$DevicesTableReferences
+                                ._businessIdTable(db),
+                            referencedColumn: $$DevicesTableReferences
+                                ._businessIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (printerSettingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Device,
+                          $DevicesTable,
+                          PrinterSetting,
+                          $PrinterSettingsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DevicesTableReferences
+                              ._printerSettingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DevicesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).printerSettingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'device_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -12081,7 +12676,7 @@ typedef $$DevicesTableProcessedTableManager =
       $$DevicesTableUpdateCompanionBuilder,
       (Device, $$DevicesTableReferences),
       Device,
-      PrefetchHooks Function({bool businessId})
+      PrefetchHooks Function({bool businessId, bool printerSettingsRefs})
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   required String id,
@@ -14066,6 +14661,372 @@ typedef $$StockMovementsTableProcessedTableManager =
       StockMovement,
       PrefetchHooks Function()
     >;
+typedef $$PrinterSettingsTableCreateCompanionBuilder =
+    PrinterSettingsCompanion Function({
+      required String id,
+      required String deviceId,
+      required String printerName,
+      required String printerAddress,
+      Value<String> paperWidth,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PrinterSettingsTableUpdateCompanionBuilder =
+    PrinterSettingsCompanion Function({
+      Value<String> id,
+      Value<String> deviceId,
+      Value<String> printerName,
+      Value<String> printerAddress,
+      Value<String> paperWidth,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$PrinterSettingsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PrinterSettingsTable, PrinterSetting> {
+  $$PrinterSettingsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DevicesTable _deviceIdTable(_$AppDatabase db) =>
+      db.devices.createAlias('printer_settings__device_id__devices__id');
+
+  $$DevicesTableProcessedTableManager get deviceId {
+    final $_column = $_itemColumn<String>('device_id')!;
+
+    final manager = $$DevicesTableTableManager(
+      $_db,
+      $_db.devices,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_deviceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PrinterSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $PrinterSettingsTable> {
+  $$PrinterSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get printerName => $composableBuilder(
+    column: $table.printerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get printerAddress => $composableBuilder(
+    column: $table.printerAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paperWidth => $composableBuilder(
+    column: $table.paperWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DevicesTableFilterComposer get deviceId {
+    final $$DevicesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deviceId,
+      referencedTable: $db.devices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DevicesTableFilterComposer(
+            $db: $db,
+            $table: $db.devices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrinterSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PrinterSettingsTable> {
+  $$PrinterSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get printerName => $composableBuilder(
+    column: $table.printerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get printerAddress => $composableBuilder(
+    column: $table.printerAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paperWidth => $composableBuilder(
+    column: $table.paperWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DevicesTableOrderingComposer get deviceId {
+    final $$DevicesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deviceId,
+      referencedTable: $db.devices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DevicesTableOrderingComposer(
+            $db: $db,
+            $table: $db.devices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrinterSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PrinterSettingsTable> {
+  $$PrinterSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get printerName => $composableBuilder(
+    column: $table.printerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get printerAddress => $composableBuilder(
+    column: $table.printerAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paperWidth => $composableBuilder(
+    column: $table.paperWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$DevicesTableAnnotationComposer get deviceId {
+    final $$DevicesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deviceId,
+      referencedTable: $db.devices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DevicesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.devices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PrinterSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PrinterSettingsTable,
+          PrinterSetting,
+          $$PrinterSettingsTableFilterComposer,
+          $$PrinterSettingsTableOrderingComposer,
+          $$PrinterSettingsTableAnnotationComposer,
+          $$PrinterSettingsTableCreateCompanionBuilder,
+          $$PrinterSettingsTableUpdateCompanionBuilder,
+          (PrinterSetting, $$PrinterSettingsTableReferences),
+          PrinterSetting,
+          PrefetchHooks Function({bool deviceId})
+        > {
+  $$PrinterSettingsTableTableManager(
+    _$AppDatabase db,
+    $PrinterSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PrinterSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PrinterSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PrinterSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String> printerName = const Value.absent(),
+                Value<String> printerAddress = const Value.absent(),
+                Value<String> paperWidth = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PrinterSettingsCompanion(
+                id: id,
+                deviceId: deviceId,
+                printerName: printerName,
+                printerAddress: printerAddress,
+                paperWidth: paperWidth,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String deviceId,
+                required String printerName,
+                required String printerAddress,
+                Value<String> paperWidth = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PrinterSettingsCompanion.insert(
+                id: id,
+                deviceId: deviceId,
+                printerName: printerName,
+                printerAddress: printerAddress,
+                paperWidth: paperWidth,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PrinterSettingsTable, PrinterSetting>(table),
+                  $$PrinterSettingsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({deviceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (deviceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.deviceId,
+                        referencedTable: $$PrinterSettingsTableReferences
+                            ._deviceIdTable(db),
+                        referencedColumn: $$PrinterSettingsTableReferences
+                            ._deviceIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PrinterSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PrinterSettingsTable,
+      PrinterSetting,
+      $$PrinterSettingsTableFilterComposer,
+      $$PrinterSettingsTableOrderingComposer,
+      $$PrinterSettingsTableAnnotationComposer,
+      $$PrinterSettingsTableCreateCompanionBuilder,
+      $$PrinterSettingsTableUpdateCompanionBuilder,
+      (PrinterSetting, $$PrinterSettingsTableReferences),
+      PrinterSetting,
+      PrefetchHooks Function({bool deviceId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14100,4 +15061,6 @@ class $AppDatabaseManager {
       $$BranchStocksTableTableManager(_db, _db.branchStocks);
   $$StockMovementsTableTableManager get stockMovements =>
       $$StockMovementsTableTableManager(_db, _db.stockMovements);
+  $$PrinterSettingsTableTableManager get printerSettings =>
+      $$PrinterSettingsTableTableManager(_db, _db.printerSettings);
 }
