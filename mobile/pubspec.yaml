@@ -42,6 +42,7 @@ dependencies:
   esc_pos_utils_plus: 2.0.4
   image: 4.13.1
   barcode: 2.2.9
+  cryptography: 2.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

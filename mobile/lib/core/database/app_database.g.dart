@@ -3,6 +3,659 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class $LicenseActivationsTable extends LicenseActivations
+    with TableInfo<$LicenseActivationsTable, LicenseActivation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LicenseActivationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _licenseIdMeta = const VerificationMeta(
+    'licenseId',
+  );
+  @override
+  late final GeneratedColumn<String> licenseId = GeneratedColumn<String>(
+    'license_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 8,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keyIdMeta = const VerificationMeta('keyId');
+  @override
+  late final GeneratedColumn<String> keyId = GeneratedColumn<String>(
+    'key_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _businessNameMeta = const VerificationMeta(
+    'businessName',
+  );
+  @override
+  late final GeneratedColumn<String> businessName = GeneratedColumn<String>(
+    'business_name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 2,
+      maxTextLength: 150,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _signedLicenseCodeMeta = const VerificationMeta(
+    'signedLicenseCode',
+  );
+  @override
+  late final GeneratedColumn<String> signedLicenseCode =
+      GeneratedColumn<String>(
+        'signed_license_code',
+        aliasedName,
+        false,
+        additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 1,
+          maxTextLength: 4096,
+        ),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _licenseVersionMeta = const VerificationMeta(
+    'licenseVersion',
+  );
+  @override
+  late final GeneratedColumn<int> licenseVersion = GeneratedColumn<int>(
+    'license_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
+    'issuedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> issuedAt = GeneratedColumn<DateTime>(
+    'issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planMeta = const VerificationMeta('plan');
+  @override
+  late final GeneratedColumn<String> plan = GeneratedColumn<String>(
+    'plan',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maxDevicesMeta = const VerificationMeta(
+    'maxDevices',
+  );
+  @override
+  late final GeneratedColumn<int> maxDevices = GeneratedColumn<int>(
+    'max_devices',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activatedAtMeta = const VerificationMeta(
+    'activatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> activatedAt = GeneratedColumn<DateTime>(
+    'activated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    licenseId,
+    keyId,
+    businessName,
+    signedLicenseCode,
+    licenseVersion,
+    issuedAt,
+    plan,
+    maxDevices,
+    activatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'license_activations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LicenseActivation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('license_id')) {
+      context.handle(
+        _licenseIdMeta,
+        licenseId.isAcceptableOrUnknown(data['license_id']!, _licenseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_licenseIdMeta);
+    }
+    if (data.containsKey('key_id')) {
+      context.handle(
+        _keyIdMeta,
+        keyId.isAcceptableOrUnknown(data['key_id']!, _keyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyIdMeta);
+    }
+    if (data.containsKey('business_name')) {
+      context.handle(
+        _businessNameMeta,
+        businessName.isAcceptableOrUnknown(
+          data['business_name']!,
+          _businessNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessNameMeta);
+    }
+    if (data.containsKey('signed_license_code')) {
+      context.handle(
+        _signedLicenseCodeMeta,
+        signedLicenseCode.isAcceptableOrUnknown(
+          data['signed_license_code']!,
+          _signedLicenseCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signedLicenseCodeMeta);
+    }
+    if (data.containsKey('license_version')) {
+      context.handle(
+        _licenseVersionMeta,
+        licenseVersion.isAcceptableOrUnknown(
+          data['license_version']!,
+          _licenseVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_licenseVersionMeta);
+    }
+    if (data.containsKey('issued_at')) {
+      context.handle(
+        _issuedAtMeta,
+        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedAtMeta);
+    }
+    if (data.containsKey('plan')) {
+      context.handle(
+        _planMeta,
+        plan.isAcceptableOrUnknown(data['plan']!, _planMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planMeta);
+    }
+    if (data.containsKey('max_devices')) {
+      context.handle(
+        _maxDevicesMeta,
+        maxDevices.isAcceptableOrUnknown(data['max_devices']!, _maxDevicesMeta),
+      );
+    }
+    if (data.containsKey('activated_at')) {
+      context.handle(
+        _activatedAtMeta,
+        activatedAt.isAcceptableOrUnknown(
+          data['activated_at']!,
+          _activatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_activatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {licenseId},
+  ];
+  @override
+  LicenseActivation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LicenseActivation(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      licenseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}license_id'],
+      )!,
+      keyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key_id'],
+      )!,
+      businessName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_name'],
+      )!,
+      signedLicenseCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}signed_license_code'],
+      )!,
+      licenseVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}license_version'],
+      )!,
+      issuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}issued_at'],
+      )!,
+      plan: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan'],
+      )!,
+      maxDevices: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_devices'],
+      ),
+      activatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}activated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LicenseActivationsTable createAlias(String alias) {
+    return $LicenseActivationsTable(attachedDatabase, alias);
+  }
+}
+
+class LicenseActivation extends DataClass
+    implements Insertable<LicenseActivation> {
+  final String id;
+  final String licenseId;
+  final String keyId;
+  final String businessName;
+
+  /// Original signed activation code, retained for offline verification.
+  final String signedLicenseCode;
+  final int licenseVersion;
+  final DateTime issuedAt;
+  final String plan;
+
+  /// Null means unlimited registered devices.
+  final int? maxDevices;
+  final DateTime activatedAt;
+  const LicenseActivation({
+    required this.id,
+    required this.licenseId,
+    required this.keyId,
+    required this.businessName,
+    required this.signedLicenseCode,
+    required this.licenseVersion,
+    required this.issuedAt,
+    required this.plan,
+    this.maxDevices,
+    required this.activatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['license_id'] = Variable<String>(licenseId);
+    map['key_id'] = Variable<String>(keyId);
+    map['business_name'] = Variable<String>(businessName);
+    map['signed_license_code'] = Variable<String>(signedLicenseCode);
+    map['license_version'] = Variable<int>(licenseVersion);
+    map['issued_at'] = Variable<DateTime>(issuedAt);
+    map['plan'] = Variable<String>(plan);
+    if (!nullToAbsent || maxDevices != null) {
+      map['max_devices'] = Variable<int>(maxDevices);
+    }
+    map['activated_at'] = Variable<DateTime>(activatedAt);
+    return map;
+  }
+
+  LicenseActivationsCompanion toCompanion(bool nullToAbsent) {
+    return LicenseActivationsCompanion(
+      id: Value(id),
+      licenseId: Value(licenseId),
+      keyId: Value(keyId),
+      businessName: Value(businessName),
+      signedLicenseCode: Value(signedLicenseCode),
+      licenseVersion: Value(licenseVersion),
+      issuedAt: Value(issuedAt),
+      plan: Value(plan),
+      maxDevices: maxDevices == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxDevices),
+      activatedAt: Value(activatedAt),
+    );
+  }
+
+  factory LicenseActivation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LicenseActivation(
+      id: serializer.fromJson<String>(json['id']),
+      licenseId: serializer.fromJson<String>(json['licenseId']),
+      keyId: serializer.fromJson<String>(json['keyId']),
+      businessName: serializer.fromJson<String>(json['businessName']),
+      signedLicenseCode: serializer.fromJson<String>(json['signedLicenseCode']),
+      licenseVersion: serializer.fromJson<int>(json['licenseVersion']),
+      issuedAt: serializer.fromJson<DateTime>(json['issuedAt']),
+      plan: serializer.fromJson<String>(json['plan']),
+      maxDevices: serializer.fromJson<int?>(json['maxDevices']),
+      activatedAt: serializer.fromJson<DateTime>(json['activatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'licenseId': serializer.toJson<String>(licenseId),
+      'keyId': serializer.toJson<String>(keyId),
+      'businessName': serializer.toJson<String>(businessName),
+      'signedLicenseCode': serializer.toJson<String>(signedLicenseCode),
+      'licenseVersion': serializer.toJson<int>(licenseVersion),
+      'issuedAt': serializer.toJson<DateTime>(issuedAt),
+      'plan': serializer.toJson<String>(plan),
+      'maxDevices': serializer.toJson<int?>(maxDevices),
+      'activatedAt': serializer.toJson<DateTime>(activatedAt),
+    };
+  }
+
+  LicenseActivation copyWith({
+    String? id,
+    String? licenseId,
+    String? keyId,
+    String? businessName,
+    String? signedLicenseCode,
+    int? licenseVersion,
+    DateTime? issuedAt,
+    String? plan,
+    Value<int?> maxDevices = const Value.absent(),
+    DateTime? activatedAt,
+  }) => LicenseActivation(
+    id: id ?? this.id,
+    licenseId: licenseId ?? this.licenseId,
+    keyId: keyId ?? this.keyId,
+    businessName: businessName ?? this.businessName,
+    signedLicenseCode: signedLicenseCode ?? this.signedLicenseCode,
+    licenseVersion: licenseVersion ?? this.licenseVersion,
+    issuedAt: issuedAt ?? this.issuedAt,
+    plan: plan ?? this.plan,
+    maxDevices: maxDevices.present ? maxDevices.value : this.maxDevices,
+    activatedAt: activatedAt ?? this.activatedAt,
+  );
+  LicenseActivation copyWithCompanion(LicenseActivationsCompanion data) {
+    return LicenseActivation(
+      id: data.id.present ? data.id.value : this.id,
+      licenseId: data.licenseId.present ? data.licenseId.value : this.licenseId,
+      keyId: data.keyId.present ? data.keyId.value : this.keyId,
+      businessName: data.businessName.present
+          ? data.businessName.value
+          : this.businessName,
+      signedLicenseCode: data.signedLicenseCode.present
+          ? data.signedLicenseCode.value
+          : this.signedLicenseCode,
+      licenseVersion: data.licenseVersion.present
+          ? data.licenseVersion.value
+          : this.licenseVersion,
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      plan: data.plan.present ? data.plan.value : this.plan,
+      maxDevices: data.maxDevices.present
+          ? data.maxDevices.value
+          : this.maxDevices,
+      activatedAt: data.activatedAt.present
+          ? data.activatedAt.value
+          : this.activatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LicenseActivation(')
+          ..write('id: $id, ')
+          ..write('licenseId: $licenseId, ')
+          ..write('keyId: $keyId, ')
+          ..write('businessName: $businessName, ')
+          ..write('signedLicenseCode: $signedLicenseCode, ')
+          ..write('licenseVersion: $licenseVersion, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('plan: $plan, ')
+          ..write('maxDevices: $maxDevices, ')
+          ..write('activatedAt: $activatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    licenseId,
+    keyId,
+    businessName,
+    signedLicenseCode,
+    licenseVersion,
+    issuedAt,
+    plan,
+    maxDevices,
+    activatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LicenseActivation &&
+          other.id == this.id &&
+          other.licenseId == this.licenseId &&
+          other.keyId == this.keyId &&
+          other.businessName == this.businessName &&
+          other.signedLicenseCode == this.signedLicenseCode &&
+          other.licenseVersion == this.licenseVersion &&
+          other.issuedAt == this.issuedAt &&
+          other.plan == this.plan &&
+          other.maxDevices == this.maxDevices &&
+          other.activatedAt == this.activatedAt);
+}
+
+class LicenseActivationsCompanion extends UpdateCompanion<LicenseActivation> {
+  final Value<String> id;
+  final Value<String> licenseId;
+  final Value<String> keyId;
+  final Value<String> businessName;
+  final Value<String> signedLicenseCode;
+  final Value<int> licenseVersion;
+  final Value<DateTime> issuedAt;
+  final Value<String> plan;
+  final Value<int?> maxDevices;
+  final Value<DateTime> activatedAt;
+  final Value<int> rowid;
+  const LicenseActivationsCompanion({
+    this.id = const Value.absent(),
+    this.licenseId = const Value.absent(),
+    this.keyId = const Value.absent(),
+    this.businessName = const Value.absent(),
+    this.signedLicenseCode = const Value.absent(),
+    this.licenseVersion = const Value.absent(),
+    this.issuedAt = const Value.absent(),
+    this.plan = const Value.absent(),
+    this.maxDevices = const Value.absent(),
+    this.activatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LicenseActivationsCompanion.insert({
+    required String id,
+    required String licenseId,
+    required String keyId,
+    required String businessName,
+    required String signedLicenseCode,
+    required int licenseVersion,
+    required DateTime issuedAt,
+    required String plan,
+    this.maxDevices = const Value.absent(),
+    required DateTime activatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       licenseId = Value(licenseId),
+       keyId = Value(keyId),
+       businessName = Value(businessName),
+       signedLicenseCode = Value(signedLicenseCode),
+       licenseVersion = Value(licenseVersion),
+       issuedAt = Value(issuedAt),
+       plan = Value(plan),
+       activatedAt = Value(activatedAt);
+  static Insertable<LicenseActivation> custom({
+    Expression<String>? id,
+    Expression<String>? licenseId,
+    Expression<String>? keyId,
+    Expression<String>? businessName,
+    Expression<String>? signedLicenseCode,
+    Expression<int>? licenseVersion,
+    Expression<DateTime>? issuedAt,
+    Expression<String>? plan,
+    Expression<int>? maxDevices,
+    Expression<DateTime>? activatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (licenseId != null) 'license_id': licenseId,
+      if (keyId != null) 'key_id': keyId,
+      if (businessName != null) 'business_name': businessName,
+      if (signedLicenseCode != null) 'signed_license_code': signedLicenseCode,
+      if (licenseVersion != null) 'license_version': licenseVersion,
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (plan != null) 'plan': plan,
+      if (maxDevices != null) 'max_devices': maxDevices,
+      if (activatedAt != null) 'activated_at': activatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LicenseActivationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? licenseId,
+    Value<String>? keyId,
+    Value<String>? businessName,
+    Value<String>? signedLicenseCode,
+    Value<int>? licenseVersion,
+    Value<DateTime>? issuedAt,
+    Value<String>? plan,
+    Value<int?>? maxDevices,
+    Value<DateTime>? activatedAt,
+    Value<int>? rowid,
+  }) {
+    return LicenseActivationsCompanion(
+      id: id ?? this.id,
+      licenseId: licenseId ?? this.licenseId,
+      keyId: keyId ?? this.keyId,
+      businessName: businessName ?? this.businessName,
+      signedLicenseCode: signedLicenseCode ?? this.signedLicenseCode,
+      licenseVersion: licenseVersion ?? this.licenseVersion,
+      issuedAt: issuedAt ?? this.issuedAt,
+      plan: plan ?? this.plan,
+      maxDevices: maxDevices ?? this.maxDevices,
+      activatedAt: activatedAt ?? this.activatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (licenseId.present) {
+      map['license_id'] = Variable<String>(licenseId.value);
+    }
+    if (keyId.present) {
+      map['key_id'] = Variable<String>(keyId.value);
+    }
+    if (businessName.present) {
+      map['business_name'] = Variable<String>(businessName.value);
+    }
+    if (signedLicenseCode.present) {
+      map['signed_license_code'] = Variable<String>(signedLicenseCode.value);
+    }
+    if (licenseVersion.present) {
+      map['license_version'] = Variable<int>(licenseVersion.value);
+    }
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<DateTime>(issuedAt.value);
+    }
+    if (plan.present) {
+      map['plan'] = Variable<String>(plan.value);
+    }
+    if (maxDevices.present) {
+      map['max_devices'] = Variable<int>(maxDevices.value);
+    }
+    if (activatedAt.present) {
+      map['activated_at'] = Variable<DateTime>(activatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LicenseActivationsCompanion(')
+          ..write('id: $id, ')
+          ..write('licenseId: $licenseId, ')
+          ..write('keyId: $keyId, ')
+          ..write('businessName: $businessName, ')
+          ..write('signedLicenseCode: $signedLicenseCode, ')
+          ..write('licenseVersion: $licenseVersion, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('plan: $plan, ')
+          ..write('maxDevices: $maxDevices, ')
+          ..write('activatedAt: $activatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $BusinessSettingsTable extends BusinessSettings
     with TableInfo<$BusinessSettingsTable, BusinessSetting> {
   @override
@@ -8036,6 +8689,8 @@ class PrinterSettingsCompanion extends UpdateCompanion<PrinterSetting> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $LicenseActivationsTable licenseActivations =
+      $LicenseActivationsTable(this);
   late final $BusinessSettingsTable businessSettings = $BusinessSettingsTable(
     this,
   );
@@ -8165,6 +8820,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    licenseActivations,
     businessSettings,
     branches,
     users,
@@ -8289,6 +8945,335 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ]);
 }
 
+typedef $$LicenseActivationsTableCreateCompanionBuilder =
+    LicenseActivationsCompanion Function({
+      required String id,
+      required String licenseId,
+      required String keyId,
+      required String businessName,
+      required String signedLicenseCode,
+      required int licenseVersion,
+      required DateTime issuedAt,
+      required String plan,
+      Value<int?> maxDevices,
+      required DateTime activatedAt,
+      Value<int> rowid,
+    });
+typedef $$LicenseActivationsTableUpdateCompanionBuilder =
+    LicenseActivationsCompanion Function({
+      Value<String> id,
+      Value<String> licenseId,
+      Value<String> keyId,
+      Value<String> businessName,
+      Value<String> signedLicenseCode,
+      Value<int> licenseVersion,
+      Value<DateTime> issuedAt,
+      Value<String> plan,
+      Value<int?> maxDevices,
+      Value<DateTime> activatedAt,
+      Value<int> rowid,
+    });
+
+class $$LicenseActivationsTableFilterComposer
+    extends Composer<_$AppDatabase, $LicenseActivationsTable> {
+  $$LicenseActivationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get licenseId => $composableBuilder(
+    column: $table.licenseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keyId => $composableBuilder(
+    column: $table.keyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessName => $composableBuilder(
+    column: $table.businessName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get signedLicenseCode => $composableBuilder(
+    column: $table.signedLicenseCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get licenseVersion => $composableBuilder(
+    column: $table.licenseVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get plan => $composableBuilder(
+    column: $table.plan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxDevices => $composableBuilder(
+    column: $table.maxDevices,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get activatedAt => $composableBuilder(
+    column: $table.activatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LicenseActivationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LicenseActivationsTable> {
+  $$LicenseActivationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get licenseId => $composableBuilder(
+    column: $table.licenseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keyId => $composableBuilder(
+    column: $table.keyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessName => $composableBuilder(
+    column: $table.businessName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get signedLicenseCode => $composableBuilder(
+    column: $table.signedLicenseCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get licenseVersion => $composableBuilder(
+    column: $table.licenseVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get plan => $composableBuilder(
+    column: $table.plan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxDevices => $composableBuilder(
+    column: $table.maxDevices,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get activatedAt => $composableBuilder(
+    column: $table.activatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LicenseActivationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LicenseActivationsTable> {
+  $$LicenseActivationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get licenseId =>
+      $composableBuilder(column: $table.licenseId, builder: (column) => column);
+
+  GeneratedColumn<String> get keyId =>
+      $composableBuilder(column: $table.keyId, builder: (column) => column);
+
+  GeneratedColumn<String> get businessName => $composableBuilder(
+    column: $table.businessName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get signedLicenseCode => $composableBuilder(
+    column: $table.signedLicenseCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get licenseVersion => $composableBuilder(
+    column: $table.licenseVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get issuedAt =>
+      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get plan =>
+      $composableBuilder(column: $table.plan, builder: (column) => column);
+
+  GeneratedColumn<int> get maxDevices => $composableBuilder(
+    column: $table.maxDevices,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get activatedAt => $composableBuilder(
+    column: $table.activatedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$LicenseActivationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LicenseActivationsTable,
+          LicenseActivation,
+          $$LicenseActivationsTableFilterComposer,
+          $$LicenseActivationsTableOrderingComposer,
+          $$LicenseActivationsTableAnnotationComposer,
+          $$LicenseActivationsTableCreateCompanionBuilder,
+          $$LicenseActivationsTableUpdateCompanionBuilder,
+          (
+            LicenseActivation,
+            BaseReferences<
+              _$AppDatabase,
+              $LicenseActivationsTable,
+              LicenseActivation
+            >,
+          ),
+          LicenseActivation,
+          PrefetchHooks Function()
+        > {
+  $$LicenseActivationsTableTableManager(
+    _$AppDatabase db,
+    $LicenseActivationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LicenseActivationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LicenseActivationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LicenseActivationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> licenseId = const Value.absent(),
+                Value<String> keyId = const Value.absent(),
+                Value<String> businessName = const Value.absent(),
+                Value<String> signedLicenseCode = const Value.absent(),
+                Value<int> licenseVersion = const Value.absent(),
+                Value<DateTime> issuedAt = const Value.absent(),
+                Value<String> plan = const Value.absent(),
+                Value<int?> maxDevices = const Value.absent(),
+                Value<DateTime> activatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LicenseActivationsCompanion(
+                id: id,
+                licenseId: licenseId,
+                keyId: keyId,
+                businessName: businessName,
+                signedLicenseCode: signedLicenseCode,
+                licenseVersion: licenseVersion,
+                issuedAt: issuedAt,
+                plan: plan,
+                maxDevices: maxDevices,
+                activatedAt: activatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String licenseId,
+                required String keyId,
+                required String businessName,
+                required String signedLicenseCode,
+                required int licenseVersion,
+                required DateTime issuedAt,
+                required String plan,
+                Value<int?> maxDevices = const Value.absent(),
+                required DateTime activatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LicenseActivationsCompanion.insert(
+                id: id,
+                licenseId: licenseId,
+                keyId: keyId,
+                businessName: businessName,
+                signedLicenseCode: signedLicenseCode,
+                licenseVersion: licenseVersion,
+                issuedAt: issuedAt,
+                plan: plan,
+                maxDevices: maxDevices,
+                activatedAt: activatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LicenseActivationsTable, LicenseActivation>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LicenseActivationsTable,
+                    LicenseActivation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LicenseActivationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LicenseActivationsTable,
+      LicenseActivation,
+      $$LicenseActivationsTableFilterComposer,
+      $$LicenseActivationsTableOrderingComposer,
+      $$LicenseActivationsTableAnnotationComposer,
+      $$LicenseActivationsTableCreateCompanionBuilder,
+      $$LicenseActivationsTableUpdateCompanionBuilder,
+      (
+        LicenseActivation,
+        BaseReferences<
+          _$AppDatabase,
+          $LicenseActivationsTable,
+          LicenseActivation
+        >,
+      ),
+      LicenseActivation,
+      PrefetchHooks Function()
+    >;
 typedef $$BusinessSettingsTableCreateCompanionBuilder =
     BusinessSettingsCompanion Function({
       required String id,
@@ -15031,6 +16016,8 @@ typedef $$PrinterSettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$LicenseActivationsTableTableManager get licenseActivations =>
+      $$LicenseActivationsTableTableManager(_db, _db.licenseActivations);
   $$BusinessSettingsTableTableManager get businessSettings =>
       $$BusinessSettingsTableTableManager(_db, _db.businessSettings);
   $$BranchesTableTableManager get branches =>

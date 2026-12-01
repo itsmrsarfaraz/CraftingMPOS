@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'tables/license_activations.dart';
 import 'tables/business_settings.dart';
 import 'tables/branches.dart';
 import 'tables/users.dart';
@@ -22,6 +23,7 @@ part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [
+    LicenseActivations,
     BusinessSettings,
     Branches,
     Users,
@@ -45,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'crafting_mpos'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -157,6 +159,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 15) {
         await migrator.createTable(printerSettings);
+      }
+      if (from < 16) {
+        await migrator.createTable(licenseActivations);
       }
     },
     beforeOpen: (OpeningDetails details) async {
