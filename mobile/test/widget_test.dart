@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:crafting_mpos/app/app_bootstrap.dart';
 import 'package:crafting_mpos/app/crafting_mpos_app.dart';
-import 'package:crafting_mpos/core/database/app_database.dart' show AppDatabase;
+import 'package:crafting_mpos/core/database/app_database.dart'
+    show AppDatabase, BusinessSettingsCompanion;
 import 'package:crafting_mpos/features/activation/controllers/license_activation_controller.dart';
 import 'package:crafting_mpos/features/activation/models/license_activation.dart';
 import 'package:crafting_mpos/features/activation/models/license_activation_result.dart';
@@ -34,6 +35,7 @@ void main() {
       );
 
       await tester.pumpWidget(CraftingMposApp(bootstrap: bootstrap));
+      await tester.pumpAndSettle();
     }
 
     tearDown(() async {
@@ -59,7 +61,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('transitions to dashboard after successful activation', (
+    testWidgets('transitions to business setup after successful activation', (
       tester,
     ) async {
       await pumpApp(
@@ -86,8 +88,10 @@ void main() {
       expect(controller.result!.status, LicenseActivationStatus.activated);
       expect(controller.isActivated, isTrue);
 
-      expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
-      expect(find.text('Business Modules'), findsOneWidget);
+      expect(find.text('Set up your business'), findsOneWidget);
+      expect(find.text('Business information'), findsOneWidget);
+      expect(find.text('Test Store'), findsOneWidget);
+      expect(find.text('Welcome to CraftingMPOS'), findsNothing);
       expect(find.text('Activate CraftingMPOS'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -113,10 +117,23 @@ void main() {
     });
   });
 
-  testWidgets('CraftingMPOS dashboard loads with a valid license', (
+  testWidgets('opens dashboard when business is already configured', (
     WidgetTester tester,
   ) async {
     final database = AppDatabase(NativeDatabase.memory());
+
+    final now = DateTime.now();
+
+    await database
+        .into(database.businessSettings)
+        .insert(
+          BusinessSettingsCompanion.insert(
+            id: 'business-test',
+            businessName: 'Test Store',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
     final controller = LicenseActivationController(
       activationService: _FakeLicenseActivationService(),
@@ -132,10 +149,97 @@ void main() {
 
     await tester.pumpWidget(CraftingMposApp(bootstrap: bootstrap));
 
-    expect(find.text('CraftingMPOS'), findsOneWidget);
+    await tester.pumpAndSettle();
+
     expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
     expect(find.text('Business Modules'), findsOneWidget);
     expect(find.text('Point of Sale'), findsOneWidget);
+    expect(find.text('Set up your business'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('completes business setup and opens dashboard', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = AppDatabase(NativeDatabase.memory());
+
+    final controller = LicenseActivationController(
+      activationService: _FakeLicenseActivationService(),
+    );
+
+    final bootstrap = AppBootstrap.forTesting(
+      database: database,
+      activationController: controller,
+      initialActivationResult: LicenseActivationResult.success(
+        _createActivation(),
+      ),
+    );
+
+    await tester.pumpWidget(CraftingMposApp(bootstrap: bootstrap));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set up your business'), findsOneWidget);
+
+    // Step 1: Business information.
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Branch information.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Branch name'),
+      'Main Branch',
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Branch code'),
+      'MAIN-01',
+    );
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 3: Owner account.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Owner full name'),
+      'Test Owner',
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Username'),
+      'testowner',
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'SecurePassword123!',
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirm password'),
+      'SecurePassword123!',
+    );
+
+    await tester.tap(find.text('Complete setup'));
+    await tester.pumpAndSettle();
+
+    // Verify successful navigation.
+    expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
+    expect(find.text('Business Modules'), findsOneWidget);
+    expect(find.text('Point of Sale'), findsOneWidget);
+    expect(find.text('Set up your business'), findsNothing);
+
+    // Verify that the business was persisted.
+    final businesses = await database.getAllBusinessSettings();
+    expect(businesses, hasLength(1));
+    expect(businesses.first.businessName, 'Test Store');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

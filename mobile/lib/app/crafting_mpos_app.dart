@@ -6,6 +6,7 @@ import '../features/activation/controllers/license_activation_controller.dart';
 import '../features/activation/models/license_activation_result.dart';
 import '../features/activation/presentation/license_activation_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/setup/presentation/business_setup_screen.dart';
 import 'app_bootstrap.dart';
 import 'theme/app_theme.dart';
 
@@ -19,6 +20,15 @@ class CraftingMposApp extends StatefulWidget {
 }
 
 class _CraftingMposAppState extends State<CraftingMposApp> {
+  late Future<bool> _businessSetupFuture;
+  bool _businessSetupCompleted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _businessSetupFuture = widget.bootstrap.isBusinessSetupComplete;
+  }
+
   @override
   void dispose() {
     unawaited(widget.bootstrap.dispose());
@@ -47,17 +57,96 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
     LicenseActivationResult initialResult,
     LicenseActivationController controller,
   ) {
-    if (controller.result?.isSuccess == true || initialResult.isSuccess) {
-      return const DashboardScreen();
-    }
-
-    final status = initialResult.status;
-
-    if (status == LicenseActivationStatus.storedLicenseInvalid) {
+    if (initialResult.status == LicenseActivationStatus.storedLicenseInvalid) {
       return const _InvalidLicenseScreen();
     }
 
-    return LicenseActivationScreen(controller: controller);
+    final activationResult = controller.result?.isSuccess == true
+        ? controller.result!
+        : initialResult;
+
+    if (!activationResult.isSuccess) {
+      return LicenseActivationScreen(controller: controller);
+    }
+
+    final activation = activationResult.activation;
+
+    if (activation == null) {
+      return const _InvalidLicenseScreen();
+    }
+
+    return FutureBuilder<bool>(
+      future: _businessSetupFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _BusinessSetupCheckError(
+            onRetry: () {
+              setState(() {
+                _businessSetupFuture = widget.bootstrap.isBusinessSetupComplete;
+              });
+            },
+          );
+        }
+
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.data == true || _businessSetupCompleted) {
+          return const DashboardScreen();
+        }
+
+        return BusinessSetupScreen(
+          businessSetupService: widget.bootstrap.businessSetupService,
+          licensedBusinessName: activation.claims.businessName,
+          onSetupCompleted: (_) {
+            setState(() {
+              _businessSetupCompleted = true;
+            });
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BusinessSetupCheckError extends StatelessWidget {
+  const _BusinessSetupCheckError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48),
+                const SizedBox(height: 16),
+                Text(
+                  'Unable to check business setup',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Please check your local database and try again.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton(onPressed: onRetry, child: const Text('Retry')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
