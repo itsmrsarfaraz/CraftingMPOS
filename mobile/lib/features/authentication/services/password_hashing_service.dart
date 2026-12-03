@@ -51,6 +51,20 @@ class PasswordHashingService {
         '\$$encodedKey';
   }
 
+  bool _constantTimeEquals(List<int> first, List<int> second) {
+    if (first.length != second.length) {
+      return false;
+    }
+
+    var difference = 0;
+
+    for (var i = 0; i < first.length; i++) {
+      difference |= first[i] ^ second[i];
+    }
+
+    return difference == 0;
+  }
+
   Future<bool> verifyPassword({
     required String password,
     required String encodedHash,
@@ -96,15 +110,7 @@ class PasswordHashingService {
         iterationCount: iterationCount,
       );
 
-      final expectedSecret = SecretKeyData(expectedKey);
-      final actualSecret = SecretKeyData(actualKey);
-
-      try {
-        return expectedSecret == actualSecret;
-      } finally {
-        expectedSecret.destroy();
-        actualSecret.destroy();
-      }
+      return _constantTimeEquals(expectedKey, actualKey);
     } on FormatException {
       return false;
     } on ArgumentError {
