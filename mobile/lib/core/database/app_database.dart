@@ -18,6 +18,7 @@ import 'tables/product_codes.dart';
 import 'tables/branch_stocks.dart';
 import 'tables/stock_movements.dart';
 import 'tables/printer_settings.dart';
+import 'tables/user_sessions.dart';
 
 part 'app_database.g.dart';
 
@@ -40,6 +41,7 @@ part 'app_database.g.dart';
     BranchStocks,
     StockMovements,
     PrinterSettings,
+    UserSessions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -47,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'crafting_mpos'));
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -162,6 +164,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await migrator.createTable(licenseActivations);
+      }
+      if (from < 17) {
+        await migrator.createTable(userSessions);
       }
     },
     beforeOpen: (OpeningDetails details) async {

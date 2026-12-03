@@ -8686,6 +8686,381 @@ class PrinterSettingsCompanion extends UpdateCompanion<PrinterSetting> {
   }
 }
 
+class $UserSessionsTable extends UserSessions
+    with TableInfo<$UserSessionsTable, UserSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES users (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _activeBranchIdMeta = const VerificationMeta(
+    'activeBranchId',
+  );
+  @override
+  late final GeneratedColumn<String> activeBranchId = GeneratedColumn<String>(
+    'active_branch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES branches (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    activeBranchId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('active_branch_id')) {
+      context.handle(
+        _activeBranchIdMeta,
+        activeBranchId.isAcceptableOrUnknown(
+          data['active_branch_id']!,
+          _activeBranchIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      activeBranchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_branch_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserSessionsTable createAlias(String alias) {
+    return $UserSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class UserSession extends DataClass implements Insertable<UserSession> {
+  final String id;
+  final String userId;
+  final String? activeBranchId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const UserSession({
+    required this.id,
+    required this.userId,
+    this.activeBranchId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    if (!nullToAbsent || activeBranchId != null) {
+      map['active_branch_id'] = Variable<String>(activeBranchId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  UserSessionsCompanion toCompanion(bool nullToAbsent) {
+    return UserSessionsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      activeBranchId: activeBranchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeBranchId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory UserSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserSession(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      activeBranchId: serializer.fromJson<String?>(json['activeBranchId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'activeBranchId': serializer.toJson<String?>(activeBranchId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  UserSession copyWith({
+    String? id,
+    String? userId,
+    Value<String?> activeBranchId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => UserSession(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    activeBranchId: activeBranchId.present
+        ? activeBranchId.value
+        : this.activeBranchId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  UserSession copyWithCompanion(UserSessionsCompanion data) {
+    return UserSession(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      activeBranchId: data.activeBranchId.present
+          ? data.activeBranchId.value
+          : this.activeBranchId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserSession(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('activeBranchId: $activeBranchId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, userId, activeBranchId, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserSession &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.activeBranchId == this.activeBranchId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class UserSessionsCompanion extends UpdateCompanion<UserSession> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String?> activeBranchId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const UserSessionsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.activeBranchId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserSessionsCompanion.insert({
+    required String id,
+    required String userId,
+    this.activeBranchId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<UserSession> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? activeBranchId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (activeBranchId != null) 'active_branch_id': activeBranchId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserSessionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String?>? activeBranchId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return UserSessionsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      activeBranchId: activeBranchId ?? this.activeBranchId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (activeBranchId.present) {
+      map['active_branch_id'] = Variable<String>(activeBranchId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('activeBranchId: $activeBranchId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8715,6 +9090,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PrinterSettingsTable printerSettings = $PrinterSettingsTable(
     this,
   );
+  late final $UserSessionsTable userSessions = $UserSessionsTable(this);
   late final Index branchesBusinessCodeUnique = Index(
     'branches_business_code_unique',
     'CREATE UNIQUE INDEX branches_business_code_unique ON branches (business_id, code)',
@@ -8837,6 +9213,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     branchStocks,
     stockMovements,
     printerSettings,
+    userSessions,
     branchesBusinessCodeUnique,
     branchesBusinessIdIdUnique,
     usersBusinessUsernameUnique,
@@ -8941,6 +9318,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('printer_settings', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'users',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('user_sessions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'branches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('user_sessions', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -10123,6 +10514,24 @@ final class $$BranchesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$UserSessionsTable, List<UserSession>>
+  _userSessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.userSessions,
+    aliasName: 'branches__id__user_sessions__active_branch_id',
+  );
+
+  $$UserSessionsTableProcessedTableManager get userSessionsRefs {
+    final manager = $$UserSessionsTableTableManager(
+      $_db,
+      $_db.userSessions,
+    ).filter((f) => f.activeBranchId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_userSessionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$BranchesTableFilterComposer
@@ -10208,6 +10617,31 @@ class $$BranchesTableFilterComposer
           }) => $$UserBranchesTableFilterComposer(
             $db: $db,
             $table: $db.userBranches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> userSessionsRefs(
+    Expression<bool> Function($$UserSessionsTableFilterComposer f) f,
+  ) {
+    final $$UserSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userSessions,
+      getReferencedColumn: (t) => t.activeBranchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.userSessions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10363,6 +10797,31 @@ class $$BranchesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> userSessionsRefs<T extends Object>(
+    Expression<T> Function($$UserSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$UserSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userSessions,
+      getReferencedColumn: (t) => t.activeBranchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.userSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BranchesTableTableManager
@@ -10378,7 +10837,11 @@ class $$BranchesTableTableManager
           $$BranchesTableUpdateCompanionBuilder,
           (Branche, $$BranchesTableReferences),
           Branche,
-          PrefetchHooks Function({bool businessId, bool userBranchesRefs})
+          PrefetchHooks Function({
+            bool businessId,
+            bool userBranchesRefs,
+            bool userSessionsRefs,
+          })
         > {
   $$BranchesTableTableManager(_$AppDatabase db, $BranchesTable table)
     : super(
@@ -10444,11 +10907,16 @@ class $$BranchesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({businessId = false, userBranchesRefs = false}) {
+              ({
+                businessId = false,
+                userBranchesRefs = false,
+                userSessionsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (userBranchesRefs) db.userBranches,
+                    if (userSessionsRefs) db.userSessions,
                   ],
                   addJoins:
                       <
@@ -10502,6 +10970,26 @@ class $$BranchesTableTableManager
                           referencedColumn: 'branch_id',
                           typedResults: items,
                         ),
+                      if (userSessionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Branche,
+                          $BranchesTable,
+                          UserSession,
+                          $UserSessionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BranchesTableReferences
+                              ._userSessionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BranchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).userSessionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'active_branch_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10522,7 +11010,11 @@ typedef $$BranchesTableProcessedTableManager =
       $$BranchesTableUpdateCompanionBuilder,
       (Branche, $$BranchesTableReferences),
       Branche,
-      PrefetchHooks Function({bool businessId, bool userBranchesRefs})
+      PrefetchHooks Function({
+        bool businessId,
+        bool userBranchesRefs,
+        bool userSessionsRefs,
+      })
     >;
 typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   required String id,
@@ -10604,6 +11096,24 @@ final class $$UsersTableReferences
     ).filter((f) => f.userId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_userBranchesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$UserSessionsTable, List<UserSession>>
+  _userSessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.userSessions,
+    aliasName: 'users__id__user_sessions__user_id',
+  );
+
+  $$UserSessionsTableProcessedTableManager get userSessionsRefs {
+    final manager = $$UserSessionsTableTableManager(
+      $_db,
+      $_db.userSessions,
+    ).filter((f) => f.userId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_userSessionsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -10727,6 +11237,31 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
           }) => $$UserBranchesTableFilterComposer(
             $db: $db,
             $table: $db.userBranches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> userSessionsRefs(
+    Expression<bool> Function($$UserSessionsTableFilterComposer f) f,
+  ) {
+    final $$UserSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userSessions,
+      getReferencedColumn: (t) => t.userId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.userSessions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10927,6 +11462,31 @@ class $$UsersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> userSessionsRefs<T extends Object>(
+    Expression<T> Function($$UserSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$UserSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.userSessions,
+      getReferencedColumn: (t) => t.userId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.userSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$UsersTableTableManager
@@ -10946,6 +11506,7 @@ class $$UsersTableTableManager
             bool businessId,
             bool userRolesRefs,
             bool userBranchesRefs,
+            bool userSessionsRefs,
           })
         > {
   $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
@@ -11024,12 +11585,14 @@ class $$UsersTableTableManager
                 businessId = false,
                 userRolesRefs = false,
                 userBranchesRefs = false,
+                userSessionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (userRolesRefs) db.userRoles,
                     if (userBranchesRefs) db.userBranches,
+                    if (userSessionsRefs) db.userSessions,
                   ],
                   addJoins:
                       <
@@ -11103,6 +11666,26 @@ class $$UsersTableTableManager
                           referencedColumn: 'user_id',
                           typedResults: items,
                         ),
+                      if (userSessionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          User,
+                          $UsersTable,
+                          UserSession,
+                          $UserSessionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UsersTableReferences
+                              ._userSessionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UsersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).userSessionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'user_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11127,6 +11710,7 @@ typedef $$UsersTableProcessedTableManager =
         bool businessId,
         bool userRolesRefs,
         bool userBranchesRefs,
+        bool userSessionsRefs,
       })
     >;
 typedef $$RolesTableCreateCompanionBuilder = RolesCompanion Function({
@@ -16012,6 +16596,405 @@ typedef $$PrinterSettingsTableProcessedTableManager =
       PrinterSetting,
       PrefetchHooks Function({bool deviceId})
     >;
+typedef $$UserSessionsTableCreateCompanionBuilder =
+    UserSessionsCompanion Function({
+      required String id,
+      required String userId,
+      Value<String?> activeBranchId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$UserSessionsTableUpdateCompanionBuilder =
+    UserSessionsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String?> activeBranchId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$UserSessionsTableReferences
+    extends BaseReferences<_$AppDatabase, $UserSessionsTable, UserSession> {
+  $$UserSessionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $UsersTable _userIdTable(_$AppDatabase db) =>
+      db.users.createAlias('user_sessions__user_id__users__id');
+
+  $$UsersTableProcessedTableManager get userId {
+    final $_column = $_itemColumn<String>('user_id')!;
+
+    final manager = $$UsersTableTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_userIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BranchesTable _activeBranchIdTable(_$AppDatabase db) =>
+      db.branches.createAlias('user_sessions__active_branch_id__branches__id');
+
+  $$BranchesTableProcessedTableManager? get activeBranchId {
+    final $_column = $_itemColumn<String>('active_branch_id');
+    if ($_column == null) return null;
+    final manager = $$BranchesTableTableManager(
+      $_db,
+      $_db.branches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_activeBranchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UserSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $UserSessionsTable> {
+  $$UserSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UsersTableFilterComposer get userId {
+    final $$UsersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableFilterComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BranchesTableFilterComposer get activeBranchId {
+    final $$BranchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeBranchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableFilterComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserSessionsTable> {
+  $$UserSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UsersTableOrderingComposer get userId {
+    final $$UsersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableOrderingComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BranchesTableOrderingComposer get activeBranchId {
+    final $$BranchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeBranchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserSessionsTable> {
+  $$UserSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$UsersTableAnnotationComposer get userId {
+    final $$UsersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BranchesTableAnnotationComposer get activeBranchId {
+    final $$BranchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeBranchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserSessionsTable,
+          UserSession,
+          $$UserSessionsTableFilterComposer,
+          $$UserSessionsTableOrderingComposer,
+          $$UserSessionsTableAnnotationComposer,
+          $$UserSessionsTableCreateCompanionBuilder,
+          $$UserSessionsTableUpdateCompanionBuilder,
+          (UserSession, $$UserSessionsTableReferences),
+          UserSession,
+          PrefetchHooks Function({bool userId, bool activeBranchId})
+        > {
+  $$UserSessionsTableTableManager(_$AppDatabase db, $UserSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String?> activeBranchId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserSessionsCompanion(
+                id: id,
+                userId: userId,
+                activeBranchId: activeBranchId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                Value<String?> activeBranchId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UserSessionsCompanion.insert(
+                id: id,
+                userId: userId,
+                activeBranchId: activeBranchId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserSessionsTable, UserSession>(table),
+                  $$UserSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({userId = false, activeBranchId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (userId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.userId,
+                        referencedTable: $$UserSessionsTableReferences
+                            ._userIdTable(db),
+                        referencedColumn: $$UserSessionsTableReferences
+                            ._userIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (activeBranchId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.activeBranchId,
+                        referencedTable: $$UserSessionsTableReferences
+                            ._activeBranchIdTable(db),
+                        referencedColumn: $$UserSessionsTableReferences
+                            ._activeBranchIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UserSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserSessionsTable,
+      UserSession,
+      $$UserSessionsTableFilterComposer,
+      $$UserSessionsTableOrderingComposer,
+      $$UserSessionsTableAnnotationComposer,
+      $$UserSessionsTableCreateCompanionBuilder,
+      $$UserSessionsTableUpdateCompanionBuilder,
+      (UserSession, $$UserSessionsTableReferences),
+      UserSession,
+      PrefetchHooks Function({bool userId, bool activeBranchId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16050,4 +17033,6 @@ class $AppDatabaseManager {
       $$StockMovementsTableTableManager(_db, _db.stockMovements);
   $$PrinterSettingsTableTableManager get printerSettings =>
       $$PrinterSettingsTableTableManager(_db, _db.printerSettings);
+  $$UserSessionsTableTableManager get userSessions =>
+      $$UserSessionsTableTableManager(_db, _db.userSessions);
 }

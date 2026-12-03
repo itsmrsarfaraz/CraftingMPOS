@@ -1361,7 +1361,7 @@ void main() {
     expect(devicesAfter, isEmpty);
   });
 
-  test('Version 10 database upgrades successfully to version 16', () async {
+  test('Version 10 database upgrades successfully to version 17', () async {
     await database.close();
     databaseClosed = true;
     final legacyDatabase = AppDatabase(
@@ -1423,7 +1423,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(versionResult.read<int>('user_version'), 16);
+    expect(versionResult.read<int>('user_version'), 17);
 
     final categoriesResult = await legacyDatabase.customSelect('''
   SELECT name
@@ -1451,6 +1451,15 @@ void main() {
   ''').get();
 
     expect(licenseActivationsResult, hasLength(1));
+
+    final userSessionsResult = await legacyDatabase.customSelect('''
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table'
+      AND name = 'user_sessions'
+  ''').get();
+
+    expect(userSessionsResult, hasLength(1));
 
     // Verify product and inventory tables were created.
     final productTables = await legacyDatabase.customSelect('''
