@@ -117,7 +117,7 @@ void main() {
     });
   });
 
-  testWidgets('opens dashboard when business is already configured', (
+  testWidgets('opens login when business is already configured', (
     WidgetTester tester,
   ) async {
     final database = AppDatabase(NativeDatabase.memory());
@@ -151,16 +151,17 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
-    expect(find.text('Business Modules'), findsOneWidget);
-    expect(find.text('Point of Sale'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Business Modules'), findsNothing);
+    expect(find.text('Point of Sale'), findsNothing);
     expect(find.text('Set up your business'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('completes business setup and opens dashboard', (
+  testWidgets('completes business setup and opens login', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -230,11 +231,37 @@ void main() {
     await tester.tap(find.text('Complete setup'));
     await tester.pumpAndSettle();
 
-    // Verify successful navigation.
+    // Verify that business setup opens the login screen.
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Business Modules'), findsNothing);
+    expect(find.text('Set up your business'), findsNothing);
+
+    // Step 4: Owner login.
+    await tester.enterText(find.byType(TextFormField).first, 'testowner');
+
+    await tester.enterText(
+      find.byType(TextFormField).last,
+      'SecurePassword123!',
+    );
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    // Step 5: Branch selection.
+    expect(find.text('Select your branch'), findsOneWidget);
+    expect(find.text('Main Branch'), findsOneWidget);
+    expect(find.text('Continue to dashboard'), findsOneWidget);
+
+    // The business has one branch, which is automatically selected.
+    await tester.tap(find.text('Continue to dashboard'));
+    await tester.pumpAndSettle();
+
+    // Step 6: Authenticated dashboard.
     expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
     expect(find.text('Business Modules'), findsOneWidget);
     expect(find.text('Point of Sale'), findsOneWidget);
-    expect(find.text('Set up your business'), findsNothing);
+    expect(find.text('Select your branch'), findsNothing);
 
     // Verify that the business was persisted.
     final businesses = await database.getAllBusinessSettings();

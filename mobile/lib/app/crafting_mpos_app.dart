@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../features/activation/controllers/license_activation_controller.dart';
 import '../features/activation/models/license_activation_result.dart';
 import '../features/activation/presentation/license_activation_screen.dart';
+import '../features/authentication/presentation/login_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/session_management/presentation/branch_selection_screen.dart';
 import '../features/setup/presentation/business_setup_screen.dart';
 import 'app_bootstrap.dart';
+import 'application_session_controller.dart';
 import 'theme/app_theme.dart';
 
 class CraftingMposApp extends StatefulWidget {
@@ -21,7 +24,9 @@ class CraftingMposApp extends StatefulWidget {
 
 class _CraftingMposAppState extends State<CraftingMposApp> {
   late Future<bool> _businessSetupFuture;
+
   bool _businessSetupCompleted = false;
+  bool _sessionRestoreStarted = false;
 
   @override
   void initState() {
@@ -89,13 +94,11 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
         }
 
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const _LoadingScreen();
         }
 
         if (snapshot.data == true || _businessSetupCompleted) {
-          return const DashboardScreen();
+          return _buildSessionHome();
         }
 
         return BusinessSetupScreen(
@@ -109,6 +112,55 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
         );
       },
     );
+  }
+
+  Widget _buildSessionHome() {
+    final controller = widget.bootstrap.applicationSessionController;
+
+    if (!_sessionRestoreStarted) {
+      _sessionRestoreStarted = true;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(controller.restoreSession());
+        }
+      });
+    }
+
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        switch (controller.status) {
+          case ApplicationSessionStatus.initial:
+          case ApplicationSessionStatus.restoring:
+            return const _LoadingScreen();
+
+          case ApplicationSessionStatus.unauthenticated:
+            return LoginScreen(controller: controller);
+
+          case ApplicationSessionStatus.branchSelection:
+            return BranchSelectionScreen(controller: controller);
+
+          case ApplicationSessionStatus.authenticated:
+            return const DashboardScreen();
+
+          case ApplicationSessionStatus.error:
+            return _SessionErrorScreen(
+              message: controller.errorMessage,
+              onRetry: () => unawaited(controller.restoreSession()),
+            );
+        }
+      },
+    );
+  }
+}
+
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
 
@@ -142,6 +194,69 @@ class _BusinessSetupCheckError extends StatelessWidget {
                 const SizedBox(height: 20),
                 FilledButton(onPressed: onRetry, child: const Text('Retry')),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SessionErrorScreen extends StatelessWidget {
+  const _SessionErrorScreen({required this.message, required this.onRetry});
+
+  final String? message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 56,
+                    color: Colors.red,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Unable to restore your session',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Your session could not be verified. '
+                    'Please retry. If the problem continues, '
+                    'sign in again when prompted.',
+                    textAlign: TextAlign.center,
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: Colors.grey.shade600),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: onRetry,
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
