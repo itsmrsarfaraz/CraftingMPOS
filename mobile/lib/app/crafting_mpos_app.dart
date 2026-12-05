@@ -142,7 +142,7 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
             return BranchSelectionScreen(controller: controller);
 
           case ApplicationSessionStatus.authenticated:
-            return const DashboardScreen();
+            return DashboardScreen(controller: controller);
 
           case ApplicationSessionStatus.error:
             return _SessionErrorScreen(

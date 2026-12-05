@@ -258,7 +258,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 6: Authenticated dashboard.
-    expect(find.text('Welcome to CraftingMPOS'), findsOneWidget);
+    expect(find.textContaining('Welcome,'), findsOneWidget);
     expect(find.text('Business Modules'), findsOneWidget);
     expect(find.text('Point of Sale'), findsOneWidget);
     expect(find.text('Select your branch'), findsNothing);
