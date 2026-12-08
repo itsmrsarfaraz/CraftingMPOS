@@ -9,6 +9,7 @@ import '../features/authentication/presentation/login_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/session_management/presentation/branch_selection_screen.dart';
 import '../features/setup/presentation/business_setup_screen.dart';
+import '../features/products/presentation/products_screen.dart';
 import 'app_bootstrap.dart';
 import 'application_session_controller.dart';
 import 'theme/app_theme.dart';
@@ -142,7 +143,20 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
             return BranchSelectionScreen(controller: controller);
 
           case ApplicationSessionStatus.authenticated:
-            return DashboardScreen(controller: controller);
+            return DashboardScreen(
+              controller: controller,
+              onOpenProducts: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProductsScreen(
+                      controller: controller,
+                      productService: widget.bootstrap.productService,
+                      database: widget.bootstrap.database,
+                    ),
+                  ),
+                );
+              },
+            );
 
           case ApplicationSessionStatus.error:
             return _SessionErrorScreen(

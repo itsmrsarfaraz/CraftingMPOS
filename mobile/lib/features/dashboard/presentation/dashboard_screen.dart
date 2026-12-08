@@ -20,9 +20,14 @@ class _ModuleData {
 }
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.controller});
+  const DashboardScreen({
+    super.key,
+    required this.controller,
+    this.onOpenProducts,
+  });
 
   final ApplicationSessionController controller;
+  final VoidCallback? onOpenProducts;
 
   static const double _maxContentWidth = 1200;
 
@@ -324,6 +329,9 @@ class DashboardScreen extends StatelessWidget {
                                     _ModuleCard(
                                       module: module,
                                       horizontal: true,
+                                      onTap: module.title == 'Products'
+                                          ? onOpenProducts
+                                          : null,
                                     ),
                                     const SizedBox(height: 12),
                                   ],
@@ -339,7 +347,14 @@ class DashboardScreen extends StatelessWidget {
                               physics: const NeverScrollableScrollPhysics(),
                               childAspectRatio: columns == 2 ? 1.0 : 1.2,
                               children: visibleModules
-                                  .map((module) => _ModuleCard(module: module))
+                                  .map(
+                                    (module) => _ModuleCard(
+                                      module: module,
+                                      onTap: module.title == 'Products'
+                                          ? onOpenProducts
+                                          : null,
+                                    ),
+                                  )
                                   .toList(),
                             );
                           },
@@ -357,33 +372,42 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.module, this.horizontal = false});
+  const _ModuleCard({
+    required this.module,
+    this.horizontal = false,
+    this.onTap,
+  });
 
   final _ModuleData module;
   final bool horizontal;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: horizontal
-            ? Row(
-                children: [
-                  Icon(module.icon, color: module.color, size: 30),
-                  const SizedBox(width: 12),
-                  Expanded(child: _ModuleCardText(module: module)),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(module.icon, color: module.color, size: 30),
-                  const SizedBox(height: 12),
-                  _ModuleCardText(module: module),
-                ],
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: horizontal
+              ? Row(
+                  children: [
+                    Icon(module.icon, color: module.color, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(child: _ModuleCardText(module: module)),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(module.icon, color: module.color, size: 30),
+                    const SizedBox(height: 12),
+                    _ModuleCardText(module: module),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -197,6 +197,33 @@ void main() {
       expect(find.text('Welcome, Store Owner'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('opens Products when the Products module is tapped', (
+      tester,
+    ) async {
+      final controller = await createController();
+      var productsOpened = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(
+            controller: controller,
+            onOpenProducts: () {
+              productsOpened = true;
+            },
+          ),
+        ),
+      );
+
+      final productsFinder = find.text('Products');
+
+      await tester.ensureVisible(productsFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(productsFinder);
+      await tester.pumpAndSettle();
+
+      expect(productsOpened, isTrue);
+    });
   });
 }
 

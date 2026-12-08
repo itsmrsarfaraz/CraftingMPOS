@@ -12,6 +12,8 @@ import '../features/authorization/services/permission_seeder.dart';
 import '../features/session_management/services/drift_session_service.dart';
 import '../features/setup/services/business_setup_service.dart';
 import '../features/setup/services/drift_business_setup_service.dart';
+import '../features/barcode_qr/services/product_code_service.dart';
+import '../features/products/services/product_service.dart';
 import 'application_session_controller.dart';
 
 class AppBootstrap {
@@ -37,6 +39,11 @@ class AppBootstrap {
   final LicenseActivationResult initialActivationResult;
   final BusinessSetupService businessSetupService;
   final ApplicationSessionController applicationSessionController;
+  late final ProductService productService = ProductService(database);
+
+  late final ProductCodeService productCodeService = ProductCodeService(
+    database,
+  );
 
   Future<bool> get isBusinessSetupComplete async {
     final businesses = await database.getAllBusinessSettings();
