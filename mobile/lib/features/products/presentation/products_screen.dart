@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart';
 import '../models/product_list_item.dart';
 import '../services/product_service.dart';
 import 'product_create_screen.dart';
+import 'product_details_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({
@@ -407,66 +408,85 @@ class _ProductsScreenState extends State<ProductsScreen> {
     );
   }
 
+  Future<void> _openProductDetails(ProductListItem item) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductDetailsScreen(
+          controller: widget.controller,
+          productService: widget.productService,
+          database: widget.database,
+          productId: item.product.id,
+        ),
+      ),
+    );
+  }
+
   Widget _buildProductCard(ProductListItem item) {
     final product = item.product;
     final category = item.category;
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2F8),
-                borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () => _openProductDetails(item),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2F8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.inventory_2_outlined,
+                  color: Color(0xFF164E75),
+                  size: 25,
+                ),
               ),
-              child: const Icon(
-                Icons.inventory_2_outlined,
-                color: Color(0xFF164E75),
-                size: 25,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    category?.name ?? 'Uncategorized',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  if (product.description?.isNotEmpty == true) ...[
-                    const SizedBox(height: 5),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      product.description!,
+                      product.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      category?.name ?? 'Uncategorized',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade600,
                       ),
                     ),
+                    if (product.description?.isNotEmpty == true) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        product.description!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            _StatusIndicator(isActive: product.isActive),
-          ],
+              const SizedBox(width: 8),
+              _StatusIndicator(isActive: product.isActive),
+            ],
+          ),
         ),
       ),
     );
