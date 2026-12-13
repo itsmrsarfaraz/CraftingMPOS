@@ -6,6 +6,7 @@ import '../../../app/application_session_controller.dart';
 import '../../../core/database/app_database.dart';
 import '../models/product_list_item.dart';
 import '../services/product_service.dart';
+import 'product_create_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({
@@ -187,6 +188,30 @@ class _ProductsScreenState extends State<ProductsScreen> {
     await _loadProducts();
   }
 
+  Future<void> _openCreateProduct() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ProductCreateScreen(
+          controller: widget.controller,
+          productService: widget.productService,
+          database: widget.database,
+        ),
+      ),
+    );
+
+    if (!mounted || created != true) return;
+
+    _searchDebounce?.cancel();
+    _searchController.clear();
+
+    setState(() {
+      _categoryFilter = _allCategories;
+      _statusFilter = 'active';
+    });
+
+    await _loadProducts();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.controller.hasPermission('products.view')) {
@@ -205,6 +230,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          if (widget.controller.hasPermission('products.create'))
+            IconButton(
+              onPressed: _openCreateProduct,
+              icon: const Icon(Icons.add),
+              tooltip: 'Add product',
+            ),
           IconButton(
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
