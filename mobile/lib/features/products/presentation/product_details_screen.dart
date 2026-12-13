@@ -31,6 +31,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   ProductDetails? _details;
   String _currencyCode = 'PKR';
 
+  bool _isUpdatingProductStatus = false;
+  final Set<String> _updatingVariantIds = {};
+
   String? get _businessId => widget.controller.session?.user.businessId;
 
   bool get _canView => widget.controller.hasPermission('products.view');
@@ -45,6 +48,152 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _toggleProductStatus() async {
+    final details = _details;
+    final businessId = _businessId;
+
+    if (details == null || businessId == null || !_canView) return;
+
+    if (!widget.controller.hasPermission('products.update')) {
+      _showMessage('You do not have permission to update product status.');
+      return;
+    }
+
+    if (_isUpdatingProductStatus) return;
+
+    final product = details.product;
+    final activate = !product.isActive;
+
+    final confirmed = await _confirmStatusChange(
+      itemType: 'product',
+      itemName: product.name,
+      currentlyActive: product.isActive,
+    );
+
+    if (!mounted || !confirmed) return;
+
+    setState(() => _isUpdatingProductStatus = true);
+
+    try {
+      final updated = await widget.productService.setProductStatus(
+        businessId: businessId,
+        productId: product.id,
+        isActive: activate,
+      );
+
+      if (!mounted) return;
+
+      if (!updated) {
+        _showMessage('Product could not be found or updated.');
+        return;
+      }
+
+      _showMessage(
+        activate
+            ? 'Product activated successfully.'
+            : 'Product deactivated successfully.',
+      );
+
+      await _loadDetails();
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Unable to update product status. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingProductStatus = false);
+      }
+    }
+  }
+
+  Future<void> _toggleVariantStatus(ProductVariant variant) async {
+    final businessId = _businessId;
+
+    if (businessId == null || !_canView) return;
+
+    if (!widget.controller.hasPermission('products.update')) {
+      _showMessage('You do not have permission to update variant status.');
+      return;
+    }
+
+    if (_updatingVariantIds.contains(variant.id)) return;
+
+    final activate = !variant.isActive;
+
+    final confirmed = await _confirmStatusChange(
+      itemType: 'variant',
+      itemName: variant.name,
+      currentlyActive: variant.isActive,
+    );
+
+    if (!mounted || !confirmed) return;
+
+    setState(() => _updatingVariantIds.add(variant.id));
+
+    try {
+      final updated = await widget.productService.setVariantStatus(
+        businessId: businessId,
+        variantId: variant.id,
+        isActive: activate,
+      );
+
+      if (!mounted) return;
+
+      if (!updated) {
+        _showMessage('Variant could not be found or updated.');
+        return;
+      }
+
+      _showMessage(
+        activate
+            ? 'Variant activated successfully.'
+            : 'Variant deactivated successfully.',
+      );
+
+      await _loadDetails();
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Unable to update variant status. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _updatingVariantIds.remove(variant.id));
+      }
+    }
+  }
+
+  Future<bool> _confirmStatusChange({
+    required String itemType,
+    required String itemName,
+    required bool currentlyActive,
+  }) async {
+    final activate = !currentlyActive;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${activate ? 'Activate' : 'Deactivate'} $itemType?'),
+        content: Text(
+          activate
+              ? 'Are you sure you want to activate "$itemName"?'
+              : 'Are you sure you want to deactivate "$itemName"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(activate ? 'Activate' : 'Deactivate'),
+          ),
+        ],
+      ),
+    );
+
+    return confirmed == true;
   }
 
   Future<void> _loadDetails() async {
@@ -182,6 +331,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       appBar: AppBar(
         title: const Text('Product Details'),
         actions: [
+          if (widget.controller.hasPermission('products.update') &&
+              _details != null)
+            IconButton(
+              tooltip: _details!.product.isActive
+                  ? 'Deactivate product'
+                  : 'Activate product',
+              onPressed: _isLoading || _isUpdatingProductStatus
+                  ? null
+                  : _toggleProductStatus,
+              icon: Icon(
+                _details!.product.isActive
+                    ? Icons.pause_circle_outline
+                    : Icons.play_circle_outline,
+              ),
+            ),
           if (widget.controller.hasPermission('products.update'))
             IconButton(
               tooltip: 'Edit product',
@@ -416,12 +580,29 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ),
               _StatusChip(isActive: variant.isActive),
               if (widget.controller.hasPermission('products.update'))
-                IconButton(
-                  tooltip: 'Edit variant',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _openVariantEdit(variant),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                ),
+                if (widget.controller.hasPermission('products.update')) ...[
+                  IconButton(
+                    tooltip: variant.isActive
+                        ? 'Deactivate variant'
+                        : 'Activate variant',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _updatingVariantIds.contains(variant.id)
+                        ? null
+                        : () => _toggleVariantStatus(variant),
+                    icon: Icon(
+                      variant.isActive
+                          ? Icons.pause_circle_outline
+                          : Icons.play_circle_outline,
+                      size: 20,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit variant',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _openVariantEdit(variant),
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                  ),
+                ],
             ],
           ),
           const SizedBox(height: 12),
