@@ -146,6 +146,96 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  group('ProductDetailsScreen variant creation', () {
+    testWidgets('shows Add Variant with products.update permission', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProduct();
+
+      await pumpDetails(tester, productId: productId);
+
+      expect(find.text('Add Variant'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hides Add Variant without products.update permission', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProduct();
+
+      await pumpDetails(
+        tester,
+        productId: productId,
+        permissions: {'products.view'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Add Variant'), findsNothing);
+    });
+
+    testWidgets('creates a variant and refreshes product details', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProduct();
+
+      await pumpDetails(tester, productId: productId);
+
+      await tester.tap(find.text('Add Variant'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Create Variant'), findsOneWidget);
+      expect(find.text('Variant Information'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Variant name'),
+        '500 ml Bottle',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'SKU'),
+        'WATER-500',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Attributes'),
+        'Size: 500 ml',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Unit'),
+        'bottle',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Cost price'),
+        '45.50',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Selling price'),
+        '65.00',
+      );
+
+      await tester.tap(find.text('Create Variant'));
+      await tester.pumpAndSettle();
+
+      final details = await getDetails(productId);
+
+      expect(details.variants, hasLength(2));
+      expect(
+        details.variants.any((variant) => variant.name == '500 ml Bottle'),
+        isTrue,
+      );
+      expect(find.text('500 ml Bottle'), findsOneWidget);
+      expect(find.text('Add Variant'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('ProductDetailsScreen status management', () {
     testWidgets('deactivates a product successfully', (tester) async {
       await createBusiness();

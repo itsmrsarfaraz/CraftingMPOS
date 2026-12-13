@@ -10,14 +10,18 @@ class VariantEditScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.productService,
-    required this.variant,
+    required this.productId,
     required this.currencyCode,
+    this.variant,
   });
 
   final ApplicationSessionController controller;
   final ProductService productService;
-  final ProductVariant variant;
+  final String productId;
+  final ProductVariant? variant;
   final String currencyCode;
+
+  bool get isEditing => variant != null;
 
   @override
   State<VariantEditScreen> createState() => _VariantEditScreenState();
@@ -48,22 +52,22 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
 
     final variant = widget.variant;
 
-    _nameController = TextEditingController(text: variant.name);
-    _skuController = TextEditingController(text: variant.sku ?? '');
+    _nameController = TextEditingController(text: variant?.name ?? '');
+    _skuController = TextEditingController(text: variant?.sku ?? '');
     _attributesController = TextEditingController(
-      text: variant.attributes ?? '',
+      text: variant?.attributes ?? '',
     );
-    _unitController = TextEditingController(text: variant.unit);
+    _unitController = TextEditingController(text: variant?.unit ?? 'piece');
 
     _costPriceController = TextEditingController(
-      text: _formatPrice(variant.costPrice),
+      text: variant == null ? '' : _formatPrice(variant.costPrice),
     );
 
     _sellingPriceController = TextEditingController(
-      text: _formatPrice(variant.sellingPrice),
+      text: variant == null ? '' : _formatPrice(variant.sellingPrice),
     );
 
-    _trackStock = variant.trackStock;
+    _trackStock = variant?.trackStock ?? true;
   }
 
   @override
@@ -122,7 +126,11 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
     if (_isSaving) return;
 
     if (!_canUpdate) {
-      _showMessage('You do not have permission to edit variants.');
+      _showMessage(
+        widget.isEditing
+            ? 'You do not have permission to edit variants.'
+            : 'You do not have permission to add variants.',
+      );
       return;
     }
 
@@ -143,25 +151,41 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final updated = await widget.productService.updateVariant(
-        businessId: businessId,
-        variantId: widget.variant.id,
-        name: _nameController.text,
-        sku: _skuController.text,
-        attributes: _attributesController.text,
-        unit: _unitController.text,
-        costPrice: costPrice,
-        sellingPrice: sellingPrice,
-        trackStock: _trackStock,
-      );
+      final variant = widget.variant;
+
+      if (variant == null) {
+        await widget.productService.createVariant(
+          businessId: businessId,
+          productId: widget.productId,
+          name: _nameController.text,
+          sku: _skuController.text,
+          attributes: _attributesController.text,
+          unit: _unitController.text,
+          costPrice: costPrice,
+          sellingPrice: sellingPrice,
+          trackStock: _trackStock,
+        );
+      } else {
+        final updated = await widget.productService.updateVariant(
+          businessId: businessId,
+          variantId: variant.id,
+          name: _nameController.text,
+          sku: _skuController.text,
+          attributes: _attributesController.text,
+          unit: _unitController.text,
+          costPrice: costPrice,
+          sellingPrice: sellingPrice,
+          trackStock: _trackStock,
+        );
+
+        if (!updated) {
+          _showMessage('This variant could not be found.');
+          setState(() => _isSaving = false);
+          return;
+        }
+      }
 
       if (!mounted) return;
-
-      if (!updated) {
-        _showMessage('This variant could not be found.');
-        setState(() => _isSaving = false);
-        return;
-      }
 
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -171,7 +195,9 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
           ? error.message.toString()
           : error is ArgumentError
           ? error.message.toString()
-          : 'Unable to update this variant. Please try again.';
+          : widget.isEditing
+          ? 'Unable to update this variant. Please try again.'
+          : 'Unable to create this variant. Please try again.';
 
       _showMessage(message);
 
@@ -189,12 +215,16 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
   Widget build(BuildContext context) {
     if (!_canUpdate) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit Variant')),
-        body: const Center(
+        appBar: AppBar(
+          title: Text(widget.isEditing ? 'Edit Variant' : 'Add Variant'),
+        ),
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Text(
-              'You do not have permission to edit variants.',
+              widget.isEditing
+                  ? 'You do not have permission to edit variants.'
+                  : 'You do not have permission to add variants.',
               textAlign: TextAlign.center,
             ),
           ),
@@ -203,7 +233,9 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Variant')),
+      appBar: AppBar(
+        title: Text(widget.isEditing ? 'Edit Variant' : 'Add Variant'),
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -221,7 +253,9 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Update the details and pricing of this product variant.',
+                        widget.isEditing
+                            ? 'Update the details and pricing of this product variant.'
+                            : 'Add a new variant with its own SKU, pricing, and stock settings.',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -366,7 +400,13 @@ class _VariantEditScreenState extends State<VariantEditScreen> {
                                   ),
                                 )
                               : const Icon(Icons.save_outlined),
-                          label: Text(_isSaving ? 'Saving...' : 'Save Changes'),
+                          label: Text(
+                            _isSaving
+                                ? 'Saving...'
+                                : widget.isEditing
+                                ? 'Save Changes'
+                                : 'Create Variant',
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),

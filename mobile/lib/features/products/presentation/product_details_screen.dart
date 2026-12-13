@@ -283,6 +283,41 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     }
   }
 
+  Future<void> _openVariantCreate() async {
+    if (!_canView) return;
+
+    if (!widget.controller.hasPermission('products.update')) {
+      _showMessage('You do not have permission to add variants.');
+      return;
+    }
+
+    final product = _details?.product;
+
+    if (product == null) return;
+
+    if (!product.isActive) {
+      _showMessage('Activate this product before adding variants.');
+      return;
+    }
+
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => VariantEditScreen(
+          controller: widget.controller,
+          productService: widget.productService,
+          productId: product.id,
+          currencyCode: _currencyCode,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (created == true) {
+      await _loadDetails();
+    }
+  }
+
   Future<void> _openVariantEdit(ProductVariant variant) async {
     if (!_canView) return;
 
@@ -296,6 +331,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         builder: (_) => VariantEditScreen(
           controller: widget.controller,
           productService: widget.productService,
+          productId: variant.productId,
           variant: variant,
           currencyCode: _currencyCode,
         ),
@@ -538,12 +574,26 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     return _buildSection(
       title: 'Variants',
       icon: Icons.category_outlined,
-      trailing: Text(
-        '${variants.length}',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.bold,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${variants.length}',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (widget.controller.hasPermission('products.update') &&
+              _details?.product.isActive == true) ...[
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: _isLoading ? null : _openVariantCreate,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Variant'),
+            ),
+          ],
+        ],
       ),
       children: [
         if (variants.isEmpty)
@@ -579,30 +629,29 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ),
               ),
               _StatusChip(isActive: variant.isActive),
-              if (widget.controller.hasPermission('products.update'))
-                if (widget.controller.hasPermission('products.update')) ...[
-                  IconButton(
-                    tooltip: variant.isActive
-                        ? 'Deactivate variant'
-                        : 'Activate variant',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _updatingVariantIds.contains(variant.id)
-                        ? null
-                        : () => _toggleVariantStatus(variant),
-                    icon: Icon(
-                      variant.isActive
-                          ? Icons.pause_circle_outline
-                          : Icons.play_circle_outline,
-                      size: 20,
-                    ),
+              if (widget.controller.hasPermission('products.update')) ...[
+                IconButton(
+                  tooltip: variant.isActive
+                      ? 'Deactivate variant'
+                      : 'Activate variant',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _updatingVariantIds.contains(variant.id)
+                      ? null
+                      : () => _toggleVariantStatus(variant),
+                  icon: Icon(
+                    variant.isActive
+                        ? Icons.pause_circle_outline
+                        : Icons.play_circle_outline,
+                    size: 20,
                   ),
-                  IconButton(
-                    tooltip: 'Edit variant',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _openVariantEdit(variant),
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                  ),
-                ],
+                ),
+                IconButton(
+                  tooltip: 'Edit variant',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _openVariantEdit(variant),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),

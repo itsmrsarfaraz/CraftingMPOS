@@ -114,11 +114,16 @@ void main() {
 
   Future<void> pumpEditor(
     WidgetTester tester, {
-    required ProductVariant variant,
+    String? productId,
+    ProductVariant? variant,
     Set<String> permissions = const {'products.view', 'products.update'},
   }) async {
-    // Give the form enough viewport height to build all fields
-    // and the Save Changes button.
+    final resolvedProductId = productId ?? variant?.productId;
+
+    if (resolvedProductId == null) {
+      throw ArgumentError('Either productId or variant must be provided.');
+    }
+
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
 
@@ -132,6 +137,7 @@ void main() {
         home: VariantEditorHost(
           controller: controller,
           productService: productService,
+          productId: resolvedProductId,
           variant: variant,
         ),
       ),
@@ -363,6 +369,110 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('shows creation mode when no variant is supplied', (
+    tester,
+  ) async {
+    await createBusiness();
+    await createCategory();
+
+    final productId = await createProduct();
+
+    await pumpEditor(tester, productId: productId);
+
+    expect(find.text('Add Variant'), findsOneWidget);
+    expect(find.text('Create Variant'), findsOneWidget);
+    expect(find.text('Edit Variant'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('creates an additional variant successfully', (tester) async {
+    await createBusiness();
+    await createCategory();
+
+    final productId = await createProduct();
+    final originalVariant = await getVariant(productId);
+
+    await pumpEditor(tester, productId: productId);
+
+    expect(find.text('Add Variant'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+
+    await tester.enterText(fields.at(0), '500 ml Bottle');
+    await tester.enterText(fields.at(1), 'WATER-500');
+    await tester.enterText(fields.at(2), 'Size: 500 ml');
+    await tester.enterText(fields.at(3), 'bottle');
+    await tester.enterText(fields.at(4), '45.50');
+    await tester.enterText(fields.at(5), '65.00');
+
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pump();
+
+    await tester.tap(find.text('Create Variant'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Created'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final details = await productService.getProductDetails(
+      businessId: businessId,
+      productId: productId,
+    );
+
+    expect(details, isNotNull);
+    expect(details!.variants, hasLength(2));
+
+    final createdVariant = details.variants.singleWhere(
+      (variant) => variant.sku == 'WATER-500',
+    );
+
+    expect(createdVariant.name, '500 ml Bottle');
+    expect(createdVariant.attributes, 'Size: 500 ml');
+    expect(createdVariant.unit, 'bottle');
+    expect(createdVariant.costPrice, 4550);
+    expect(createdVariant.sellingPrice, 6500);
+    expect(createdVariant.trackStock, isFalse);
+    expect(createdVariant.isActive, isTrue);
+
+    // The original variant must remain untouched.
+    final unchangedOriginal = details.variants.singleWhere(
+      (variant) => variant.id == originalVariant.id,
+    );
+
+    expect(unchangedOriginal.name, originalVariant.name);
+    expect(unchangedOriginal.sellingPrice, originalVariant.sellingPrice);
+    expect(unchangedOriginal.sku, originalVariant.sku);
+  });
+
+  testWidgets('denies variant creation without products.update permission', (
+    tester,
+  ) async {
+    await createBusiness();
+    await createCategory();
+
+    final productId = await createProduct();
+
+    await pumpEditor(
+      tester,
+      productId: productId,
+      permissions: {'products.view'},
+    );
+
+    expect(
+      find.text('You do not have permission to add variants.'),
+      findsOneWidget,
+    );
+    expect(find.text('Create Variant'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    final details = await productService.getProductDetails(
+      businessId: businessId,
+      productId: productId,
+    );
+
+    expect(details!.variants, hasLength(1));
+  });
 }
 
 class VariantEditorHost extends StatefulWidget {
@@ -370,12 +480,14 @@ class VariantEditorHost extends StatefulWidget {
     super.key,
     required this.controller,
     required this.productService,
-    required this.variant,
+    required this.productId,
+    this.variant,
   });
 
   final ApplicationSessionController controller;
   final ProductService productService;
-  final ProductVariant variant;
+  final String productId;
+  final ProductVariant? variant;
 
   @override
   State<VariantEditorHost> createState() => _VariantEditorHostState();
@@ -390,6 +502,7 @@ class _VariantEditorHostState extends State<VariantEditorHost> {
         builder: (_) => VariantEditScreen(
           controller: widget.controller,
           productService: widget.productService,
+          productId: widget.productId,
           variant: widget.variant,
           currencyCode: 'PKR',
         ),
@@ -399,7 +512,11 @@ class _VariantEditorHostState extends State<VariantEditorHost> {
     if (!mounted) return;
 
     setState(() {
-      _result = result == true ? 'Updated' : 'Not updated';
+      if (result == true) {
+        _result = widget.variant == null ? 'Created' : 'Updated';
+      } else {
+        _result = 'Not updated';
+      }
     });
   }
 

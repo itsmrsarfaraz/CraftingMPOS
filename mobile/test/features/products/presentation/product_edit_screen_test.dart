@@ -118,11 +118,17 @@ void main() {
     required ProductDetails details,
     Set<String> permissions = const {'products.view', 'products.update'},
   }) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1;
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final controller = await createController(permissions: permissions);
 
     await tester.pumpWidget(
       MaterialApp(
-        home: EditorHost(
+        home: ProductEditorHost(
           controller: controller,
           productService: productService,
           database: database,
@@ -259,6 +265,65 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+class ProductEditorHost extends StatefulWidget {
+  const ProductEditorHost({
+    super.key,
+    required this.controller,
+    required this.productService,
+    required this.database,
+    required this.details,
+  });
+
+  final ApplicationSessionController controller;
+  final ProductService productService;
+  final AppDatabase database;
+  final ProductDetails details;
+
+  @override
+  State<ProductEditorHost> createState() => _ProductEditorHostState();
+}
+
+class _ProductEditorHostState extends State<ProductEditorHost> {
+  String _result = '';
+
+  Future<void> _openEditor() async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ProductEditScreen(
+          controller: widget.controller,
+          productService: widget.productService,
+          database: widget.database,
+          details: widget.details,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _result = result == true ? 'Updated' : 'Not updated';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ElevatedButton(
+              onPressed: _openEditor,
+              child: const Text('Open editor'),
+            ),
+            Text(_result),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class EditorHost extends StatefulWidget {
