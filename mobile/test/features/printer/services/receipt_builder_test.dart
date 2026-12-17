@@ -79,6 +79,15 @@ void main() {
       expect(output, contains('Rs. 450.00'));
       expect(output, contains('Cash'));
       expect(output, contains('Thank you for shopping!'));
+      expect(output, contains('Rs. 500.00')); // Subtotal
+      expect(output, contains('Rs. 50.00')); // Discount
+      expect(output, contains('Rs. 0.00')); // Tax
+      expect(output, contains('250.00')); // Unit price
+      expect(output, contains('500.00')); // Item line total
+      expect(output, contains('Paid'));
+      expect(output, contains('Change'));
+      expect(output, contains('Main Market, Parachinar'));
+      expect(output, contains('03001234567'));
     });
 
     test('Includes formatted receipt date and time', () {
@@ -174,6 +183,40 @@ void main() {
         contains('Premium Quality Imported Cooking Oil - Five Lit'),
       );
       expect(output, contains('re Family Pack'));
+    });
+
+    test('Omits optional store information when not provided', () {
+      final receiptWithoutOptionalFields = ReceiptData(
+        storeName: 'Minimal Store',
+        receiptNumber: 'REC-004',
+        issuedAt: DateTime(2026, 11, 25),
+        items: [
+          ReceiptItemLine(
+            productName: 'Water',
+            variantName: '500ml',
+            quantityMilliunits: 1000,
+            unit: 'bottle',
+            unitPricePaisa: 5000,
+            lineTotalPaisa: 5000,
+          ),
+        ],
+        subtotalPaisa: 5000,
+        discountPaisa: 0,
+        taxPaisa: 0,
+        grandTotalPaisa: 5000,
+        paymentMethod: 'Cash',
+        amountPaidPaisa: 5000,
+        changePaisa: 0,
+      );
+
+      final commands = createBuilder(PrinterPaperWidth.mm58)
+          .build(receiptWithoutOptionalFields);
+      final output = String.fromCharCodes(commands);
+
+      expect(output, contains('Minimal Store'));
+      expect(output, isNot(contains('Main Market')));
+      expect(output, isNot(contains('03001234567')));
+      expect(output, isNot(contains('Thank you for shopping!')));
     });
   });
 }

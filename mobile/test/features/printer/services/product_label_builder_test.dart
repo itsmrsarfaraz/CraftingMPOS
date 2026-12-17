@@ -149,6 +149,21 @@ void main() {
         expect(commands, containsAllInOrder([29, 118, 48]));
       });
 
+      test('Rejects QR product label with insufficient height', () {
+        expect(
+          () => builder.build(
+            data: createProductData(format: GeneratedCodeFormat.qrCode),
+            layout: const LabelLayoutConfig(
+              template: ProductLabelTemplate.qrProduct,
+              width: 240,
+              height: 60,
+              padding: 8,
+            ),
+          ),
+          throwsArgumentError,
+        );
+      });
+
       test('Generates raster output for compact price label', () {
         final commands = builder.build(
           data: createProductData(),
@@ -159,6 +174,21 @@ void main() {
 
         expect(commands, isNotEmpty);
         expect(commands, containsAllInOrder([29, 118, 48]));
+      });
+
+      test('Rejects compact price label with insufficient height', () {
+        expect(
+          () => builder.build(
+            data: createProductData(),
+            layout: const LabelLayoutConfig(
+              template: ProductLabelTemplate.compactPrice,
+              width: 200,
+              height: 30,
+              padding: 6,
+            ),
+          ),
+          throwsArgumentError,
+        );
       });
 
       test('Rejects QR code in standard barcode template', () {
@@ -179,6 +209,21 @@ void main() {
             data: createProductData(),
             layout: const LabelLayoutConfig(
               template: ProductLabelTemplate.qrProduct,
+            ),
+          ),
+          throwsArgumentError,
+        );
+      });
+
+      test('Rejects standard barcode label with insufficient height', () {
+        expect(
+          () => builder.build(
+            data: createProductData(),
+            layout: const LabelLayoutConfig(
+              template: ProductLabelTemplate.standardBarcode,
+              width: 240,
+              height: 30,
+              padding: 8,
             ),
           ),
           throwsArgumentError,

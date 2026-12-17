@@ -19,6 +19,9 @@ import 'tables/branch_stocks.dart';
 import 'tables/stock_movements.dart';
 import 'tables/printer_settings.dart';
 import 'tables/user_sessions.dart';
+import 'tables/sales.dart';
+import 'tables/sale_items.dart';
+import 'tables/sale_payments.dart';
 
 part 'app_database.g.dart';
 
@@ -42,6 +45,9 @@ part 'app_database.g.dart';
     StockMovements,
     PrinterSettings,
     UserSessions,
+    Sales,
+    SaleItems,
+    SalePayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -49,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'crafting_mpos'));
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -167,6 +173,22 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 17) {
         await migrator.createTable(userSessions);
+      }
+      if (from < 18) {
+        // Sales header and its indexes.
+        await migrator.createTable(sales);
+        await migrator.createIndex(salesBusinessReceiptUnique);
+        await migrator.createIndex(salesBusinessBranchCreatedIndex);
+        await migrator.createIndex(salesBusinessIdIdUnique);
+
+        // Historical sale item snapshots.
+        await migrator.createTable(saleItems);
+        await migrator.createIndex(saleItemsBusinessSaleIndex);
+        await migrator.createIndex(saleItemsBusinessVariantIndex);
+
+        // Sale payment records.
+        await migrator.createTable(salePayments);
+        await migrator.createIndex(salePaymentsBusinessSaleIndex);
       }
     },
     beforeOpen: (OpeningDetails details) async {

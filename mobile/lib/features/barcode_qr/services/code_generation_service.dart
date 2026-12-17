@@ -3,6 +3,7 @@ import 'package:barcode_widget/barcode_widget.dart';
 import '../models/generated_code.dart';
 
 class CodeGenerationService {
+  const CodeGenerationService();
   static const int maxDataLength = 255;
 
   GeneratedCode generate({

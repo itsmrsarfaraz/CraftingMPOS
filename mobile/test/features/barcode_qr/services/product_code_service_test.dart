@@ -205,6 +205,27 @@ void main() {
       );
     });
 
+    test('Rejects an unsupported code type', () async {
+      final productId = await createFixture();
+
+      final variant = (await productService.getProductVariants(
+        businessId: businessId,
+        productId: productId,
+      )).single;
+
+      await expectLater(
+        codeService.createCode(
+          businessId: businessId,
+          variantId: variant.id,
+          code: 'UNSUPPORTED-001',
+          codeType: 'EAN13',
+        ),
+        throwsArgumentError,
+      );
+
+      expect(await getCodes(), isEmpty);
+    });
+
     test('Rejects a variant belonging to another business', () async {
       await createFixture();
       final foreignProductId = await createOtherBusinessVariant();
@@ -1154,6 +1175,18 @@ void main() {
           codeId: 'some-code',
           code: 'UPDATED-001',
           codeType: ' ',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects an unsupported code type when updating', () async {
+      await expectLater(
+        codeService.updateCode(
+          businessId: businessId,
+          codeId: 'some-code',
+          code: 'UPDATED-001',
+          codeType: 'PDF417',
         ),
         throwsArgumentError,
       );

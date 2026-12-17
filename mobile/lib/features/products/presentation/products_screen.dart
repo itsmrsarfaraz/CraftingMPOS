@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/application_session_controller.dart';
 import '../../../core/database/app_database.dart';
+import '../../barcode_qr/services/product_code_service.dart';
 import '../models/product_list_item.dart';
 import '../services/product_service.dart';
 import 'product_create_screen.dart';
@@ -414,6 +415,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         builder: (_) => ProductDetailsScreen(
           controller: widget.controller,
           productService: widget.productService,
+          productCodeService: ProductCodeService(widget.database),
           database: widget.database,
           productId: item.product.id,
         ),

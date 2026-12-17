@@ -327,7 +327,11 @@ class ProductLabelBuilder {
     }
 
     final remainingHeight = canvas.height - marginY - y;
-    final barcodeHeight = remainingHeight - img.arial14.lineHeight;
+    final reservedCodeValueHeight = layout.showCodeValue
+        ? img.arial14.lineHeight
+        : 0;
+
+    final barcodeHeight = remainingHeight - reservedCodeValueHeight;
 
     if (barcodeHeight < 20) {
       throw ArgumentError(
@@ -546,7 +550,11 @@ class ProductLabelBuilder {
 
     // Barcode.
     final remainingHeight = canvas.height - verticalMargin - y;
-    final barcodeHeight = remainingHeight - img.arial14.lineHeight;
+    final reservedCodeValueHeight = layout.showCodeValue
+        ? img.arial14.lineHeight
+        : 0;
+
+    final barcodeHeight = remainingHeight - reservedCodeValueHeight;
 
     if (barcodeHeight < 20) {
       throw ArgumentError(

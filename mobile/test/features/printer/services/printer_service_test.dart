@@ -313,6 +313,7 @@ void main() {
 
       expect(await service.printBytes([0x1B, 0x40]), isFalse);
 
+      expect(repository.connectionStatusCalls, 1);
       expect(repository.writeCalls, 0);
       expect(service.state, PrinterConnectionState.error);
       expect(service.connectedDevice, isNull);

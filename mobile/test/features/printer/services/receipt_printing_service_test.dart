@@ -140,5 +140,57 @@ void main() {
 
       expect(repository.writeCalls, 1);
     });
+
+    test(
+      'returns printerNotConnected when connection is lost before printing',
+      () async {
+        expect(await printerService.connect(printer), isTrue);
+
+        // Simulate the physical printer disconnecting.
+        repository.connected = false;
+
+        final result = await receiptPrintingService.printReceipt(receipt);
+
+        expect(result.status, ReceiptPrintStatus.printerNotConnected);
+        expect(result.isSuccess, isFalse);
+        expect(repository.connectionStatusCalls, 1);
+        expect(repository.writeCalls, 0);
+        expect(printerService.state, PrinterConnectionState.error);
+        expect(printerService.connectedDevice, isNull);
+      },
+    );
+
+    test('does not contact printer when receipt generation fails', () async {
+      final failingService = ReceiptPrintingService(
+        receiptBuilder: FailingReceiptBuilder(
+          escPosBuilder: EscPosBuilder(
+            configuration: PrinterConfiguration(
+              printerName: 'Thermal Printer',
+              printerAddress: printer.address,
+              paperWidth: PrinterPaperWidth.mm58,
+            ),
+            capabilityProfile: profile,
+          ),
+        ),
+        printerService: printerService,
+      );
+
+      await expectLater(
+        failingService.printReceipt(receipt),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(repository.connectionStatusCalls, 0);
+      expect(repository.writeCalls, 0);
+    });
   });
+}
+
+class FailingReceiptBuilder extends ReceiptBuilder {
+  FailingReceiptBuilder({required super.escPosBuilder});
+
+  @override
+  List<int> build(ReceiptData receipt) {
+    throw StateError('Receipt generation failed');
+  }
 }

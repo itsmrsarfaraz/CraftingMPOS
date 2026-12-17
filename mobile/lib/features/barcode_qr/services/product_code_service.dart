@@ -21,6 +21,20 @@ class ProductCodeService {
     return '$prefix-$value';
   }
 
+  static String _normalizeCodeType(String codeType) {
+    final normalized = codeType.trim().toUpperCase();
+
+    return switch (normalized) {
+      'CODE128' => 'CODE128',
+      'QR' => 'QR',
+      _ => throw ArgumentError.value(
+        codeType,
+        'codeType',
+        'Supported code types are CODE128 and QR.',
+      ),
+    };
+  }
+
   Future<String> createCode({
     required String businessId,
     required String variantId,
@@ -31,7 +45,7 @@ class ProductCodeService {
     final normalizedBusinessId = businessId.trim();
     final normalizedVariantId = variantId.trim();
     final normalizedCode = code.trim();
-    final normalizedCodeType = codeType.trim().toUpperCase();
+    final normalizedCodeType = _normalizeCodeType(codeType);
 
     if (normalizedBusinessId.isEmpty) {
       throw ArgumentError('Business ID cannot be empty.');
@@ -43,10 +57,6 @@ class ProductCodeService {
 
     if (normalizedCode.isEmpty || normalizedCode.length > 255) {
       throw ArgumentError('Code must contain between 1 and 255 characters.');
-    }
-
-    if (normalizedCodeType.isEmpty) {
-      throw ArgumentError('Code type cannot be empty.');
     }
 
     return _database.transaction<String>(() async {
@@ -228,7 +238,9 @@ class ProductCodeService {
     final normalizedBusinessId = businessId.trim();
     final normalizedCodeId = codeId.trim();
     final normalizedCode = code.trim();
-    final normalizedCodeType = codeType?.trim().toUpperCase();
+    final normalizedCodeType = codeType == null
+        ? null
+        : _normalizeCodeType(codeType);
 
     if (normalizedBusinessId.isEmpty) {
       throw ArgumentError('Business ID cannot be empty.');
@@ -240,10 +252,6 @@ class ProductCodeService {
 
     if (normalizedCode.isEmpty || normalizedCode.length > 255) {
       throw ArgumentError('Code must contain between 1 and 255 characters.');
-    }
-
-    if (normalizedCodeType != null && normalizedCodeType.isEmpty) {
-      throw ArgumentError('Code type cannot be empty.');
     }
 
     return _database.transaction<bool>(() async {

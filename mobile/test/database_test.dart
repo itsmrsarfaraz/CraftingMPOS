@@ -1361,7 +1361,7 @@ void main() {
     expect(devicesAfter, isEmpty);
   });
 
-  test('Version 10 database upgrades successfully to version 17', () async {
+  test('Version 10 database upgrades successfully to version 18', () async {
     await database.close();
     databaseClosed = true;
     final legacyDatabase = AppDatabase(
@@ -1416,6 +1416,27 @@ void main() {
         ''');
 
           db.execute('PRAGMA user_version = 10');
+
+          db.execute('''
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    business_id TEXT NOT NULL
+      REFERENCES business_settings(id),
+    username TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    password_hash TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )
+''');
+
+          db.execute('''
+  CREATE UNIQUE INDEX users_business_username_unique
+  ON users (business_id, username)
+''');
         },
       ),
     );
@@ -1423,7 +1444,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(versionResult.read<int>('user_version'), 17);
+    expect(versionResult.read<int>('user_version'), 18);
 
     final categoriesResult = await legacyDatabase.customSelect('''
   SELECT name
@@ -1460,6 +1481,15 @@ void main() {
   ''').get();
 
     expect(userSessionsResult, hasLength(1));
+
+    final salesTables = await legacyDatabase.customSelect('''
+  SELECT name
+  FROM sqlite_master
+  WHERE type = 'table'
+    AND name IN ('sales', 'sale_items', 'sale_payments')
+''').get();
+
+    expect(salesTables, hasLength(3));
 
     // Verify product and inventory tables were created.
     final productTables = await legacyDatabase.customSelect('''

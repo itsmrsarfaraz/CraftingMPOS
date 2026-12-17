@@ -153,16 +153,19 @@ void main() {
             ),
           );
 
-      expect(() => service.getConfiguration('device-001'), throwsStateError);
+      await expectLater(
+        service.getConfiguration('device-001'),
+        throwsStateError,
+      );
     });
 
-    test('Rejects an empty device ID when retrieving configuration', () {
-      expect(() => service.getConfiguration('  '), throwsArgumentError);
+    test('Rejects an empty device ID when retrieving configuration', () async {
+      await expectLater(service.getConfiguration('  '), throwsArgumentError);
     });
 
-    test('Rejects an empty device ID when saving configuration', () {
-      expect(
-        () => service.saveConfiguration(
+    test('Rejects an empty device ID when saving configuration', () async {
+      await expectLater(
+        service.saveConfiguration(
           deviceId: '  ',
           configuration: createConfiguration(),
         ),
@@ -170,8 +173,8 @@ void main() {
       );
     });
 
-    test('Rejects an empty device ID when deleting configuration', () {
-      expect(() => service.deleteConfiguration('  '), throwsArgumentError);
+    test('Rejects an empty device ID when deleting configuration', () async {
+      await expectLater(service.deleteConfiguration('  '), throwsArgumentError);
     });
   });
 }

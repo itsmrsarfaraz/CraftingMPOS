@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/application_session_controller.dart';
 import '../../../core/database/app_database.dart';
+import '../../barcode_qr/services/product_code_service.dart';
 import '../models/product_details.dart';
 import '../services/product_service.dart';
 import 'product_edit_screen.dart';
@@ -12,6 +13,7 @@ class ProductDetailsScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.productService,
+    required this.productCodeService,
     required this.database,
     required this.productId,
   });
@@ -20,6 +22,7 @@ class ProductDetailsScreen extends StatefulWidget {
   final ProductService productService;
   final AppDatabase database;
   final String productId;
+  final ProductCodeService productCodeService;
 
   @override
   State<ProductDetailsScreen> createState() => _ProductDetailsScreenState();

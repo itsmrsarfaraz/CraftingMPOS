@@ -13,6 +13,7 @@ import 'package:crafting_mpos/features/products/presentation/product_details_scr
 import 'package:crafting_mpos/features/products/services/product_service.dart';
 import 'package:crafting_mpos/features/session_management/models/authenticated_session.dart';
 import 'package:crafting_mpos/features/session_management/services/session_service.dart';
+import 'package:crafting_mpos/features/barcode_qr/services/product_code_service.dart';
 
 void main() {
   late AppDatabase database;
@@ -133,6 +134,7 @@ void main() {
         home: ProductDetailsScreen(
           controller: controller,
           productService: productService,
+          productCodeService: ProductCodeService(database),
           database: database,
           productId: productId,
         ),
