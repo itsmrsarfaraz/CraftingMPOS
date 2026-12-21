@@ -10,6 +10,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/session_management/presentation/branch_selection_screen.dart';
 import '../features/setup/presentation/business_setup_screen.dart';
 import '../features/products/presentation/products_screen.dart';
+import '../features/pos/presentation/pos_screen.dart';
 import 'app_bootstrap.dart';
 import 'application_session_controller.dart';
 import 'theme/app_theme.dart';
@@ -152,6 +153,18 @@ class _CraftingMposAppState extends State<CraftingMposApp> {
                       controller: controller,
                       productService: widget.bootstrap.productService,
                       database: widget.bootstrap.database,
+                    ),
+                  ),
+                );
+              },
+              onOpenPos: () {
+                if (!controller.hasPermission('sales.create')) return;
+
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PosScreen(
+                      controller: controller,
+                      catalogService: widget.bootstrap.posCatalogService,
                     ),
                   ),
                 );

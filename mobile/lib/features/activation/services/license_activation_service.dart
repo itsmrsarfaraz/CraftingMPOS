@@ -13,7 +13,9 @@ class LicenseActivationService {
   final LicenseVerifier _verifier;
   final LicenseActivationRepository _repository;
 
-  /// Verifies and stores a lifetime license for the supplied business.
+  /// Activates a legacy CMP1 license.
+  ///
+  /// Keep this signature unchanged for compatibility with existing tests.
   Future<LicenseActivationResult> activate({
     required String activationCode,
     required String businessName,
@@ -37,6 +39,13 @@ class LicenseActivationService {
 
     final claims = verification.claims!;
 
+    // New licenses must use the short-key activation workflow.
+    if (claims.activationKey != null) {
+      return LicenseActivationResult.failed(
+        LicenseActivationStatus.invalidCode,
+      );
+    }
+
     if (!_businessNamesMatch(claims.businessName, businessName)) {
       return LicenseActivationResult.failed(
         LicenseActivationStatus.businessNameMismatch,
@@ -51,7 +60,7 @@ class LicenseActivationService {
     return LicenseActivationResult.success(saved);
   }
 
-  /// Loads and cryptographically revalidates the stored activation.
+  /// Re-verifies the locally stored license.
   Future<LicenseActivationResult> getActiveActivation() async {
     final stored = await _repository.getActive();
 

@@ -24,10 +24,12 @@ class DashboardScreen extends StatelessWidget {
     super.key,
     required this.controller,
     this.onOpenProducts,
+    this.onOpenPos,
   });
 
   final ApplicationSessionController controller;
   final VoidCallback? onOpenProducts;
+  final VoidCallback? onOpenPos;
 
   static const double _maxContentWidth = 1200;
 
@@ -329,9 +331,11 @@ class DashboardScreen extends StatelessWidget {
                                     _ModuleCard(
                                       module: module,
                                       horizontal: true,
-                                      onTap: module.title == 'Products'
-                                          ? onOpenProducts
-                                          : null,
+                                      onTap: switch (module.title) {
+                                        'Products' => onOpenProducts,
+                                        'Point of Sale' => onOpenPos,
+                                        _ => null,
+                                      },
                                     ),
                                     const SizedBox(height: 12),
                                   ],
@@ -350,9 +354,11 @@ class DashboardScreen extends StatelessWidget {
                                   .map(
                                     (module) => _ModuleCard(
                                       module: module,
-                                      onTap: module.title == 'Products'
-                                          ? onOpenProducts
-                                          : null,
+                                      onTap: switch (module.title) {
+                                        'Products' => onOpenProducts,
+                                        'Point of Sale' => onOpenPos,
+                                        _ => null,
+                                      },
                                     ),
                                   )
                                   .toList(),

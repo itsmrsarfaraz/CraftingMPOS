@@ -4,6 +4,7 @@ import '../features/activation/controllers/license_activation_controller.dart';
 import '../features/activation/models/license_activation_result.dart';
 import '../features/activation/repositories/drift_license_activation_repository.dart';
 import '../features/activation/services/license_activation_service.dart';
+import '../features/activation/services/license_key_activation_service.dart';
 import '../features/activation/services/license_verifier.dart';
 import '../features/authentication/services/drift_authentication_service.dart';
 import '../features/authentication/services/password_hashing_service.dart';
@@ -14,6 +15,8 @@ import '../features/setup/services/business_setup_service.dart';
 import '../features/setup/services/drift_business_setup_service.dart';
 import '../features/barcode_qr/services/product_code_service.dart';
 import '../features/products/services/product_service.dart';
+import '../features/pos/services/checkout_service.dart';
+import '../features/pos/services/pos_catalog_service.dart';
 import 'application_session_controller.dart';
 
 class AppBootstrap {
@@ -39,11 +42,16 @@ class AppBootstrap {
   final LicenseActivationResult initialActivationResult;
   final BusinessSetupService businessSetupService;
   final ApplicationSessionController applicationSessionController;
+
   late final ProductService productService = ProductService(database);
 
   late final ProductCodeService productCodeService = ProductCodeService(
     database,
   );
+
+  late final PosCatalogService posCatalogService = PosCatalogService(database);
+
+  late final CheckoutService checkoutService = CheckoutService(database);
 
   Future<bool> get isBusinessSetupComplete async {
     final businesses = await database.getAllBusinessSettings();
@@ -87,8 +95,14 @@ class AppBootstrap {
         repository: repository,
       );
 
+      final keyActivationService = LicenseKeyActivationService(
+        verifier: verifier,
+        repository: repository,
+      );
+
       controller = LicenseActivationController(
         activationService: activationService,
+        keyActivationService: keyActivationService,
       );
 
       final activationResult = await activationService.getActiveActivation();

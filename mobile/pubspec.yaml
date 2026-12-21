@@ -43,6 +43,7 @@ dependencies:
   image: 4.13.1
   barcode: 2.2.9
   cryptography: 2.9.0
+  file_picker: 13.6.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

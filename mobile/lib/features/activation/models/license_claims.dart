@@ -9,6 +9,7 @@ class LicenseClaims {
     required this.issuedAt,
     required this.plan,
     required this.maxDevices,
+    this.activationKey,
   });
 
   final int version;
@@ -20,6 +21,9 @@ class LicenseClaims {
 
   /// Null means unlimited registered devices.
   final int? maxDevices;
+
+  /// Present in newly issued licenses; absent in legacy licenses.
+  final String? activationKey;
 
   bool get isLifetime => plan == LicensePlan.lifetime;
 
