@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/application_session_controller.dart';
 import '../../../core/database/app_database.dart';
+import '../models/product_variant_input.dart';
+import '../services/product_image_storage_service.dart';
 import '../services/product_service.dart';
 
 class ProductCreateScreen extends StatefulWidget {
@@ -39,23 +44,23 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
   };
 
   final _formKey = GlobalKey<FormState>();
+  final _imageStorage = ProductImageStorageService();
 
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _variantNameController = TextEditingController(text: 'Standard');
-  final _skuController = TextEditingController();
-  final _costPriceController = TextEditingController();
-  final _sellingPriceController = TextEditingController();
+
+  final List<_VariantFormData> _variants = [_VariantFormData()];
 
   List<Category> _categories = [];
 
   String? _categoryId;
-  String _unit = 'piece';
+  String? _imagePath;
   String _currencyCode = 'PKR';
 
-  bool _trackStock = true;
+  bool _isVariableProduct = false;
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isPickingImage = false;
 
   String? _loadError;
 
@@ -73,10 +78,11 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
-    _variantNameController.dispose();
-    _skuController.dispose();
-    _costPriceController.dispose();
-    _sellingPriceController.dispose();
+
+    for (final variant in _variants) {
+      variant.dispose();
+    }
+
     super.dispose();
   }
 
@@ -117,7 +123,7 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
             .toList();
         _isLoading = false;
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -170,9 +176,88 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
     return null;
   }
 
+  Future<void> _chooseImageSource() async {
+    if (_isPickingImage || _isSaving) return;
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null || !mounted) return;
+
+    setState(() => _isPickingImage = true);
+
+    try {
+      final newPath = await _imageStorage.pickAndStore(source: source);
+
+      if (!mounted || newPath == null) return;
+
+      final oldPath = _imagePath;
+
+      setState(() => _imagePath = newPath);
+
+      if (oldPath != null) {
+        await _imageStorage.deleteOwnedImage(oldPath);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Unable to select the product image. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingImage = false);
+      }
+    }
+  }
+
+  Future<void> _removeImage() async {
+    final oldPath = _imagePath;
+
+    setState(() => _imagePath = null);
+
+    if (oldPath != null) {
+      await _imageStorage.deleteOwnedImage(oldPath);
+    }
+  }
+
+  void _addVariant() {
+    if (_variants.length >= 100) {
+      _showMessage('A product can have a maximum of 100 variants.');
+      return;
+    }
+
+    setState(() {
+      _variants.add(_VariantFormData(name: 'Variant ${_variants.length + 1}'));
+    });
+  }
+
+  void _removeVariant(int index) {
+    if (_variants.length <= 1) return;
+
+    final removed = _variants.removeAt(index);
+    removed.dispose();
+
+    setState(() {});
+  }
+
   Future<void> _saveProduct() async {
-    if (!_canCreate) return;
-    if (_isSaving || _isLoading) return;
+    if (!_canCreate || _isSaving || _isLoading) return;
 
     if (!_formKey.currentState!.validate()) return;
 
@@ -183,26 +268,58 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
       return;
     }
 
-    final costPrice = _parsePrice(_costPriceController.text);
-    final sellingPrice = _parsePrice(_sellingPriceController.text);
+    final variants = <ProductVariantInput>[];
 
-    if (costPrice == null || sellingPrice == null) return;
+    for (final variant in _variants) {
+      final costPrice = _parsePrice(variant.costPrice.text);
+      final sellingPrice = _parsePrice(variant.sellingPrice.text);
+
+      if (costPrice == null || sellingPrice == null) return;
+
+      variants.add(
+        ProductVariantInput(
+          name: variant.name.text.trim(),
+          sku: variant.sku.text.trim(),
+          costPrice: costPrice,
+          sellingPrice: sellingPrice,
+          unit: variant.unit,
+          trackStock: variant.trackStock,
+        ),
+      );
+    }
 
     setState(() => _isSaving = true);
 
     try {
-      await widget.productService.createProduct(
-        businessId: businessId,
-        name: _nameController.text.trim(),
-        variantName: _variantNameController.text.trim(),
-        costPrice: costPrice,
-        sellingPrice: sellingPrice,
-        categoryId: _categoryId,
-        description: _descriptionController.text.trim(),
-        sku: _skuController.text.trim(),
-        unit: _unit,
-        trackStock: _trackStock,
-      );
+      final name = _nameController.text.trim();
+      final description = _descriptionController.text.trim();
+
+      if (_isVariableProduct) {
+        await widget.productService.createProductWithVariants(
+          businessId: businessId,
+          name: name,
+          variants: variants,
+          categoryId: _categoryId,
+          description: description.isEmpty ? null : description,
+          imagePath: _imagePath,
+        );
+      } else {
+        final variant = variants.first;
+
+        await widget.productService.createProduct(
+          businessId: businessId,
+          name: name,
+          variantName: variant.name,
+          costPrice: variant.costPrice,
+          sellingPrice: variant.sellingPrice,
+          categoryId: _categoryId,
+          description: description.isEmpty ? null : description,
+          imagePath: _imagePath,
+          sku: variant.sku,
+          unit: variant.unit,
+          trackStock: variant.trackStock,
+        );
+      }
 
       if (!mounted) return;
 
@@ -212,8 +329,10 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
 
       final errorText = error.toString().toLowerCase();
 
-      if (errorText.contains('unique constraint') &&
-          errorText.contains('sku')) {
+      if (errorText.contains('sku') &&
+          (errorText.contains('unique') ||
+              errorText.contains('already') ||
+              errorText.contains('duplicate'))) {
         _showMessage('This SKU is already being used by another product.');
       } else {
         _showMessage(
@@ -307,90 +426,308 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
 
     return Form(
       key: _formKey,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildSectionHeading(
-              'Product Information',
-              'Basic details about the product.',
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              maxLength: 150,
-              decoration: const InputDecoration(
-                labelText: 'Product Name *',
-                hintText: 'e.g. Mineral Water',
-                prefixIcon: Icon(Icons.inventory_2_outlined),
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                final name = value?.trim() ?? '';
-
-                if (name.length < 2 || name.length > 150) {
-                  return 'Enter a name between 2 and 150 characters.';
-                }
-
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _categoryId ?? _noCategory,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                prefixIcon: Icon(Icons.category_outlined),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                const DropdownMenuItem(
-                  value: _noCategory,
-                  child: Text('No category'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSectionHeading(
+                  'Product Information',
+                  'Add the basic information customers will see.',
                 ),
-                ..._categories.map(
-                  (category) => DropdownMenuItem(
-                    value: category.id,
-                    child: Text(category.name),
+                const SizedBox(height: 16),
+                _buildImagePicker(),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _nameController,
+                  enabled: !_isSaving,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 150,
+                  decoration: const InputDecoration(
+                    labelText: 'Product Name *',
+                    hintText: 'e.g. Mineral Water',
+                    prefixIcon: Icon(Icons.inventory_2_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final name = value?.trim() ?? '';
+
+                    if (name.length < 2 || name.length > 150) {
+                      return 'Enter a name between 2 and 150 characters.';
+                    }
+
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _categoryId ?? _noCategory,
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    prefixIcon: Icon(Icons.category_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: _noCategory,
+                      child: Text('No category'),
+                    ),
+                    ..._categories.map(
+                      (category) => DropdownMenuItem(
+                        value: category.id,
+                        child: Text(category.name),
+                      ),
+                    ),
+                  ],
+                  onChanged: _isSaving
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _categoryId = value == _noCategory ? null : value;
+                          });
+                        },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _descriptionController,
+                  enabled: !_isSaving,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLines: 3,
+                  maxLength: 1000,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText: 'Optional product description',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _buildSectionHeading(
+                  'Product Type',
+                  'Choose how this product is sold.',
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: Icon(Icons.inventory_2_outlined),
+                      label: Text('Simple'),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: Icon(Icons.layers_outlined),
+                      label: Text('Variable'),
+                    ),
+                  ],
+                  selected: {_isVariableProduct},
+                  onSelectionChanged: _isSaving
+                      ? null
+                      : (selection) {
+                          setState(() {
+                            _isVariableProduct = selection.first;
+                          });
+                        },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _isVariableProduct
+                      ? 'Use variable products when the same product has different sizes, weights, colours or other options.'
+                      : 'Use a simple product when it has one price and one stock-keeping option.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _buildSectionHeading(
+                  _isVariableProduct ? 'Product Variants' : 'Product Pricing',
+                  _isVariableProduct
+                      ? 'Each variant has its own SKU, price and stock settings.'
+                      : 'Set the price and stock settings for this product.',
+                ),
+                const SizedBox(height: 12),
+                ...List.generate(
+                  _isVariableProduct ? _variants.length : 1,
+                  (index) => _buildVariantCard(index),
+                ),
+                if (_isVariableProduct) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _isSaving ? null : _addVariant,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add another variant'),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'Opening stock is added separately through inventory management after the product is created.',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
-              onChanged: (value) {
-                setState(() {
-                  _categoryId = value == _noCategory ? null : value;
-                });
-              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImagePicker() {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Product Image',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 92,
+                  height: 92,
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  child: _imagePath == null
+                      ? const Icon(Icons.add_photo_alternate_outlined, size: 36)
+                      : Image.file(
+                          File(_imagePath!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image_outlined, size: 36),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _imagePath == null
+                          ? 'No image selected'
+                          : 'Image selected',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Add a clear photo to help identify this product.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _isSaving || _isPickingImage
+                              ? null
+                              : _chooseImageSource,
+                          icon: _isPickingImage
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_a_photo_outlined),
+                          label: Text(
+                            _imagePath == null ? 'Add image' : 'Change',
+                          ),
+                        ),
+                        if (_imagePath != null)
+                          TextButton(
+                            onPressed: _isSaving || _isPickingImage
+                                ? null
+                                : _removeImage,
+                            child: const Text('Remove'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVariantCard(int index) {
+    final variant = _variants[index];
+    final isVariable = _isVariableProduct;
+    final theme = Theme.of(context);
+
+    return Card(
+      key: ValueKey(variant),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isVariable ? 'Variant ${index + 1}' : 'Initial Variant',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (isVariable && _variants.length > 1)
+                  IconButton(
+                    tooltip: 'Remove variant',
+                    onPressed: _isSaving ? null : () => _removeVariant(index),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             TextFormField(
-              controller: _descriptionController,
-              textCapitalization: TextCapitalization.sentences,
-              maxLines: 3,
-              maxLength: 1000,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                hintText: 'Optional product description',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            _buildSectionHeading(
-              'Initial Variant',
-              'Every product starts with at least one variant.',
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _variantNameController,
+              controller: variant.name,
+              enabled: !_isSaving,
               textCapitalization: TextCapitalization.words,
               maxLength: 150,
-              decoration: const InputDecoration(
-                labelText: 'Variant Name *',
+              decoration: InputDecoration(
+                labelText: isVariable ? 'Variant Name *' : 'Variant Name *',
                 hintText: 'e.g. Standard, 500ml, Large',
-                prefixIcon: Icon(Icons.layers_outlined),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.layers_outlined),
+                border: const OutlineInputBorder(),
               ),
               validator: (value) {
                 final name = value?.trim() ?? '';
@@ -404,7 +741,8 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
-              controller: _skuController,
+              controller: variant.sku,
+              enabled: !_isSaving,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp(r'\s')),
@@ -419,7 +757,7 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _unit,
+              initialValue: variant.unit,
               decoration: const InputDecoration(
                 labelText: 'Unit',
                 prefixIcon: Icon(Icons.straighten),
@@ -433,20 +771,25 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                     ),
                   )
                   .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _unit = value);
-                }
-              },
-            ),
-            const SizedBox(height: 24),
-            _buildSectionHeading(
-              'Pricing',
-              'Amounts are entered in $_currencyCode.',
+              onChanged: _isSaving
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() => variant.unit = value);
+                      }
+                    },
             ),
             const SizedBox(height: 16),
+            Text(
+              'Pricing ($_currencyCode)',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
             TextFormField(
-              controller: _costPriceController,
+              controller: variant.costPrice,
+              enabled: !_isSaving,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -463,7 +806,8 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
-              controller: _sellingPriceController,
+              controller: variant.sellingPrice,
+              enabled: !_isSaving,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -478,24 +822,20 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
               ),
               validator: _validatePrice,
             ),
-            const SizedBox(height: 24),
-            _buildSectionHeading(
-              'Inventory',
-              'Choose whether stock quantities should be tracked.',
-            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              value: _trackStock,
-              onChanged: (value) {
-                setState(() => _trackStock = value);
-              },
+              value: variant.trackStock,
+              onChanged: _isSaving
+                  ? null
+                  : (value) {
+                      setState(() => variant.trackStock = value);
+                    },
               title: const Text('Track stock'),
               subtitle: const Text(
                 'Enable inventory quantity tracking for this variant.',
               ),
             ),
-            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -519,5 +859,25 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
         ),
       ],
     );
+  }
+}
+
+class _VariantFormData {
+  _VariantFormData({String name = 'Standard'})
+    : name = TextEditingController(text: name);
+
+  final TextEditingController name;
+  final TextEditingController sku = TextEditingController();
+  final TextEditingController costPrice = TextEditingController();
+  final TextEditingController sellingPrice = TextEditingController();
+
+  String unit = 'piece';
+  bool trackStock = true;
+
+  void dispose() {
+    name.dispose();
+    sku.dispose();
+    costPrice.dispose();
+    sellingPrice.dispose();
   }
 }

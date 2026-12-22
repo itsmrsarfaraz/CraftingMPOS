@@ -185,7 +185,7 @@ void main() {
 
       await pumpCreateScreen(tester);
 
-      final currencyHeading = find.text('Amounts are entered in USD.');
+      final currencyHeading = find.text('Pricing (USD)');
 
       await tester.scrollUntilVisible(
         currencyHeading,

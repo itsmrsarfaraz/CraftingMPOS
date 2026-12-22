@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../models/product_details.dart';
 import '../models/product_list_item.dart';
+import '../models/product_variant_input.dart';
 
 class ProductService {
   ProductService(this._database);
@@ -155,6 +156,190 @@ class ProductService {
               updatedAt: now,
             ),
           );
+    });
+
+    return productId;
+  }
+
+  /// Creates a product and all its initial variants atomically.
+  ///
+  /// A product must have at least one variant. If any variant is invalid,
+  /// has a duplicate SKU, or cannot be inserted, the entire transaction
+  /// is rolled back.
+  ///
+  /// Returns the newly created product ID.
+  Future<String> createProductWithVariants({
+    required String businessId,
+    required String name,
+    required List<ProductVariantInput> variants,
+    String? categoryId,
+    String? description,
+    String? imagePath,
+  }) async {
+    final normalizedBusinessId = businessId.trim();
+    final normalizedName = name.trim();
+    final normalizedCategoryId = _normalizeOptional(categoryId);
+    final normalizedDescription = _normalizeOptional(description);
+    final normalizedImagePath = _normalizeOptional(imagePath);
+
+    if (normalizedBusinessId.isEmpty) {
+      throw ArgumentError.value(
+        businessId,
+        'businessId',
+        'Business ID cannot be empty.',
+      );
+    }
+
+    if (normalizedName.length < 2 || normalizedName.length > 150) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'Product name must contain between 2 and 150 characters.',
+      );
+    }
+
+    if (variants.isEmpty || variants.length > 100) {
+      throw ArgumentError.value(
+        variants,
+        'variants',
+        'A product must have between 1 and 100 variants.',
+      );
+    }
+
+    final normalizedVariants = <ProductVariantInput>[];
+    final usedSkus = <String>{};
+
+    for (final variant in variants) {
+      final normalizedVariantName = variant.name.trim();
+      final normalizedUnit = variant.unit.trim();
+      final normalizedSku = _normalizeOptional(variant.sku);
+      final normalizedAttributes = _normalizeOptional(variant.attributes);
+
+      if (normalizedVariantName.isEmpty || normalizedVariantName.length > 150) {
+        throw ArgumentError.value(
+          variant.name,
+          'variants',
+          'Every variant name must contain between 1 and 150 characters.',
+        );
+      }
+
+      if (normalizedUnit.isEmpty) {
+        throw ArgumentError.value(
+          variant.unit,
+          'variants',
+          'Variant unit cannot be empty.',
+        );
+      }
+
+      if (variant.costPrice < 0 || variant.sellingPrice < 0) {
+        throw ArgumentError.value(
+          variant,
+          'variants',
+          'Variant prices cannot be negative.',
+        );
+      }
+
+      if (normalizedSku != null && !usedSkus.add(normalizedSku)) {
+        throw StateError(
+          'The same SKU cannot be assigned to multiple variants.',
+        );
+      }
+
+      normalizedVariants.add(
+        ProductVariantInput(
+          name: normalizedVariantName,
+          costPrice: variant.costPrice,
+          sellingPrice: variant.sellingPrice,
+          sku: normalizedSku,
+          attributes: normalizedAttributes,
+          unit: normalizedUnit,
+          trackStock: variant.trackStock,
+        ),
+      );
+    }
+
+    final productId = _newId('product');
+    final now = DateTime.now();
+
+    await _database.transaction(() async {
+      final business =
+          await (_database.select(_database.businessSettings)
+                ..where((table) => table.id.equals(normalizedBusinessId)))
+              .getSingleOrNull();
+
+      if (business == null) {
+        throw StateError('Business does not exist.');
+      }
+
+      if (normalizedCategoryId != null) {
+        final category =
+            await (_database.select(_database.categories)..where(
+                  (table) =>
+                      table.id.equals(normalizedCategoryId) &
+                      table.businessId.equals(normalizedBusinessId),
+                ))
+                .getSingleOrNull();
+
+        if (category == null || !category.isActive) {
+          throw StateError(
+            'Category does not exist, is inactive, or belongs to another business.',
+          );
+        }
+      }
+
+      for (final variant in normalizedVariants) {
+        final sku = variant.sku;
+
+        if (sku == null) continue;
+
+        final existingVariant =
+            await (_database.select(_database.productVariants)..where(
+                  (table) =>
+                      table.businessId.equals(normalizedBusinessId) &
+                      table.sku.equals(sku),
+                ))
+                .getSingleOrNull();
+
+        if (existingVariant != null) {
+          throw StateError('SKU already exists in this business.');
+        }
+      }
+
+      await _database
+          .into(_database.products)
+          .insert(
+            ProductsCompanion.insert(
+              id: productId,
+              businessId: normalizedBusinessId,
+              categoryId: Value(normalizedCategoryId),
+              name: normalizedName,
+              description: Value(normalizedDescription),
+              imagePath: Value(normalizedImagePath),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      for (final variant in normalizedVariants) {
+        await _database
+            .into(_database.productVariants)
+            .insert(
+              ProductVariantsCompanion.insert(
+                id: _newId('variant'),
+                businessId: normalizedBusinessId,
+                productId: productId,
+                name: variant.name,
+                sku: Value(variant.sku),
+                attributes: Value(variant.attributes),
+                costPrice: variant.costPrice,
+                sellingPrice: variant.sellingPrice,
+                unit: Value(variant.unit),
+                trackStock: Value(variant.trackStock),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      }
     });
 
     return productId;
