@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:crafting_mpos/app/application_session_controller.dart';
 import 'package:crafting_mpos/core/database/app_database.dart';
@@ -10,6 +11,7 @@ import 'package:crafting_mpos/features/authentication/services/authentication_se
 import 'package:crafting_mpos/features/authorization/services/authorization_service.dart';
 import 'package:crafting_mpos/features/products/models/product_details.dart';
 import 'package:crafting_mpos/features/products/presentation/product_edit_screen.dart';
+import 'package:crafting_mpos/features/products/services/product_image_storage_service.dart';
 import 'package:crafting_mpos/features/products/services/product_service.dart';
 import 'package:crafting_mpos/features/session_management/models/authenticated_session.dart';
 import 'package:crafting_mpos/features/session_management/services/session_service.dart';
@@ -73,13 +75,14 @@ void main() {
     );
   }
 
-  Future<String> createProduct() async {
+  Future<String> createProduct({String? imagePath}) async {
     return productService.createProduct(
       businessId: businessId,
       name: 'Mineral Water',
       variantName: '1 Litre',
       categoryId: categoryId,
       description: 'Original description',
+      imagePath: imagePath,
       costPrice: 5000,
       sellingPrice: 7000,
     );
@@ -117,6 +120,8 @@ void main() {
     WidgetTester tester, {
     required ProductDetails details,
     Set<String> permissions = const {'products.view', 'products.update'},
+    ProductImageStorageService? imageStorageService,
+    ProductService? editorProductService,
   }) async {
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
@@ -130,9 +135,10 @@ void main() {
       MaterialApp(
         home: ProductEditorHost(
           controller: controller,
-          productService: productService,
+          productService: editorProductService ?? productService,
           database: database,
           details: details,
+          imageStorageService: imageStorageService,
         ),
       ),
     );
@@ -264,6 +270,222 @@ void main() {
       expect(updatedDetails.product.description, isNull);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('deletes staged image when editing is cancelled', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProduct();
+      final details = await getDetails(productId);
+
+      const stagedImagePath = '/test/product_staged.jpg';
+
+      final imageStorage = FakeProductImageStorageService(
+        pickedImagePath: stagedImagePath,
+      );
+
+      await pumpEditor(
+        tester,
+        details: details,
+        imageStorageService: imageStorage,
+      );
+
+      await tester.tap(find.text('Add image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Product image selected'), findsOneWidget);
+
+      // Leave the editor without saving.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(imageStorage.deletedImagePaths, contains(stagedImagePath));
+
+      // The product itself must remain unchanged.
+      final unchangedDetails = await getDetails(productId);
+      expect(unchangedDetails.product.imagePath, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('retains staged image after failed save until cancellation', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProduct();
+      final details = await getDetails(productId);
+
+      const stagedImagePath = '/test/product_staged.jpg';
+
+      final imageStorage = FakeProductImageStorageService(
+        pickedImagePath: stagedImagePath,
+      );
+
+      await pumpEditor(
+        tester,
+        details: details,
+        imageStorageService: imageStorage,
+        editorProductService: FailingProductService(database),
+      );
+
+      await tester.tap(find.text('Add image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Product could not be updated. It may no longer exist.'),
+        findsOneWidget,
+      );
+
+      // Failed save must not delete the staged image.
+      expect(imageStorage.deletedImagePaths, isEmpty);
+
+      // The database must remain unchanged.
+      final unchangedDetails = await getDetails(productId);
+      expect(unchangedDetails.product.imagePath, isNull);
+
+      // Leaving the editor now cleans up the staged image.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(imageStorage.deletedImagePaths, contains(stagedImagePath));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('deletes original image only after successful replacement', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      const originalPath = '/test/product_original.jpg';
+      const replacementPath = '/test/product_replacement.jpg';
+
+      final productId = await createProduct(imagePath: originalPath);
+      final details = await getDetails(productId);
+
+      final imageStorage = FakeProductImageStorageService(
+        pickedImagePath: replacementPath,
+      );
+
+      await pumpEditor(
+        tester,
+        details: details,
+        imageStorageService: imageStorage,
+      );
+
+      await tester.tap(find.text('Change image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Product image selected'), findsOneWidget);
+
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      final updatedDetails = await getDetails(productId);
+
+      expect(updatedDetails.product.imagePath, replacementPath);
+      expect(imageStorage.deletedImagePaths, [originalPath]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('deletes original image after successful removal', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      const originalPath = '/test/product_original.jpg';
+
+      final productId = await createProduct(imagePath: originalPath);
+      final details = await getDetails(productId);
+
+      final imageStorage = FakeProductImageStorageService();
+
+      await pumpEditor(
+        tester,
+        details: details,
+        imageStorageService: imageStorage,
+      );
+
+      await tester.tap(find.text('Remove image'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No product image'), findsOneWidget);
+
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      final updatedDetails = await getDetails(productId);
+
+      expect(updatedDetails.product.imagePath, isNull);
+      expect(imageStorage.deletedImagePaths, [originalPath]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('preserves original image after failed replacement', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      const originalPath = '/test/product_original.jpg';
+      const replacementPath = '/test/product_replacement.jpg';
+
+      final productId = await createProduct(imagePath: originalPath);
+      final details = await getDetails(productId);
+
+      final imageStorage = FakeProductImageStorageService(
+        pickedImagePath: replacementPath,
+      );
+
+      await pumpEditor(
+        tester,
+        details: details,
+        imageStorageService: imageStorage,
+        editorProductService: FailingProductService(database),
+      );
+
+      await tester.tap(find.text('Change image'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Product could not be updated. It may no longer exist.'),
+        findsOneWidget,
+      );
+
+      expect(imageStorage.deletedImagePaths, isEmpty);
+
+      final unchangedDetails = await getDetails(productId);
+      expect(unchangedDetails.product.imagePath, originalPath);
+
+      // Cancel editing: only the staged replacement should be deleted.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(imageStorage.deletedImagePaths, [replacementPath]);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 
@@ -274,12 +496,14 @@ class ProductEditorHost extends StatefulWidget {
     required this.productService,
     required this.database,
     required this.details,
+    this.imageStorageService,
   });
 
   final ApplicationSessionController controller;
   final ProductService productService;
   final AppDatabase database;
   final ProductDetails details;
+  final ProductImageStorageService? imageStorageService;
 
   @override
   State<ProductEditorHost> createState() => _ProductEditorHostState();
@@ -296,6 +520,7 @@ class _ProductEditorHostState extends State<ProductEditorHost> {
           productService: widget.productService,
           database: widget.database,
           details: widget.details,
+          imageStorageService: widget.imageStorageService,
         ),
       ),
     );
@@ -435,5 +660,40 @@ class FakeAuthorizationService implements AuthorizationService {
     String permissionSlug,
   ) async {
     return permissions.contains(permissionSlug);
+  }
+}
+
+class FakeProductImageStorageService extends ProductImageStorageService {
+  FakeProductImageStorageService({this.pickedImagePath});
+
+  final String? pickedImagePath;
+  final List<String> deletedImagePaths = [];
+
+  @override
+  Future<String?> pickAndStore({required ImageSource source}) async {
+    return pickedImagePath;
+  }
+
+  @override
+  Future<void> deleteOwnedImage(String? imagePath) async {
+    if (imagePath != null) {
+      deletedImagePaths.add(imagePath);
+    }
+  }
+}
+
+class FailingProductService extends ProductService {
+  FailingProductService(super.database);
+
+  @override
+  Future<bool> updateProduct({
+    required String businessId,
+    required String productId,
+    required String name,
+    required String? categoryId,
+    required String? description,
+    required String? imagePath,
+  }) async {
+    return false;
   }
 }

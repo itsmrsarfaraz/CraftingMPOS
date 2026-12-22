@@ -4,17 +4,23 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 class ProductImageStorageService {
-  ProductImageStorageService({ImagePicker? picker})
-    : _picker = picker ?? ImagePicker();
+  ProductImageStorageService({
+    ImagePicker? picker,
+    Future<Directory> Function()? documentsDirectoryProvider,
+  }) : _picker = picker ?? ImagePicker(),
+       _documentsDirectoryProvider =
+           documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
 
   final ImagePicker _picker;
+  final Future<Directory> Function() _documentsDirectoryProvider;
 
   Future<String?> pickAndStore({required ImageSource source}) async {
     final picked = await _picker.pickImage(source: source, imageQuality: 90);
 
     if (picked == null) return null;
 
-    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final documentsDirectory = await _documentsDirectoryProvider();
+
     final productsDirectory = Directory(
       '${documentsDirectory.path}${Platform.pathSeparator}products',
     );
@@ -26,35 +32,80 @@ class ProductImageStorageService {
     final extension = _safeExtension(picked.name);
     final fileName =
         'product_${DateTime.now().microsecondsSinceEpoch}$extension';
+
     final destination = File(
       '${productsDirectory.path}${Platform.pathSeparator}$fileName',
     );
 
     await File(picked.path).copy(destination.path);
+
     return destination.path;
   }
 
   Future<void> deleteOwnedImage(String? imagePath) async {
     if (imagePath == null || imagePath.trim().isEmpty) return;
 
-    final documentsDirectory = await getApplicationDocumentsDirectory();
-    final productsDirectory = Directory(
-      '${documentsDirectory.path}${Platform.pathSeparator}products',
-    );
+    try {
+      final documentsDirectory = await _documentsDirectoryProvider();
 
-    final ownedDirectoryPath = productsDirectory.absolute.path;
-    final candidatePath = File(imagePath).absolute.path;
-    final separator = Platform.pathSeparator;
+      final productsDirectory = Directory(
+        '${documentsDirectory.path}${Platform.pathSeparator}products',
+      );
 
-    if (!candidatePath.startsWith('$ownedDirectoryPath$separator')) {
+      if (!await documentsDirectory.exists() ||
+          !await productsDirectory.exists()) {
+        return;
+      }
+
+      final resolvedDocumentsPath = await documentsDirectory
+          .resolveSymbolicLinks();
+
+      final resolvedProductsPath = await productsDirectory
+          .resolveSymbolicLinks();
+
+      // The products directory itself must remain inside app documents.
+      if (!_isWithin(resolvedDocumentsPath, resolvedProductsPath)) {
+        return;
+      }
+
+      final candidate = File(imagePath);
+
+      if (!await candidate.exists()) return;
+
+      // Resolve the candidate to detect symbolic links pointing outside
+      // the owned product-image directory.
+      final resolvedCandidatePath = await candidate.resolveSymbolicLinks();
+
+      if (!_isWithin(resolvedProductsPath, resolvedCandidatePath)) {
+        return;
+      }
+
+      // Delete the original path, not the resolved target. This ensures
+      // that an allowed symbolic link is removed rather than its target.
+      await candidate.delete();
+    } on FileSystemException {
+      // Cleanup is best-effort. A filesystem failure must not invalidate
+      // a successful product database update.
       return;
     }
+  }
 
-    final file = File(candidatePath);
+  bool _isWithin(String parentPath, String candidatePath) {
+    final separator = Platform.pathSeparator;
 
-    if (await file.exists()) {
-      await file.delete();
+    var parent = Directory(parentPath).absolute.path;
+    var candidate = File(candidatePath).absolute.path;
+
+    if (Platform.isWindows) {
+      parent = parent.toLowerCase();
+      candidate = candidate.toLowerCase();
     }
+
+    final normalizedParent = parent.endsWith(separator)
+        ? parent.substring(0, parent.length - separator.length)
+        : parent;
+
+    return candidate.startsWith('$normalizedParent$separator');
   }
 
   String _safeExtension(String fileName) {

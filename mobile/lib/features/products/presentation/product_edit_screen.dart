@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,12 +17,14 @@ class ProductEditScreen extends StatefulWidget {
     required this.productService,
     required this.database,
     required this.details,
+    this.imageStorageService,
   });
 
   final ApplicationSessionController controller;
   final ProductService productService;
   final AppDatabase database;
   final ProductDetails details;
+  final ProductImageStorageService? imageStorageService;
 
   @override
   State<ProductEditScreen> createState() => _ProductEditScreenState();
@@ -29,7 +32,7 @@ class ProductEditScreen extends StatefulWidget {
 
 class _ProductEditScreenState extends State<ProductEditScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _imageStorageService = ProductImageStorageService();
+  late final ProductImageStorageService _imageStorageService;
 
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
@@ -57,6 +60,9 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
   void initState() {
     super.initState();
 
+    _imageStorageService =
+        widget.imageStorageService ?? ProductImageStorageService();
+
     final product = widget.details.product;
 
     _nameController = TextEditingController(text: product.name);
@@ -73,8 +79,17 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
 
   @override
   void dispose() {
+    // If editing was cancelled, clean up the newly staged image.
+    // An active save operation owns its own cleanup lifecycle.
+    final stagedImagePath = _stagedImagePath;
+
+    if (!_isSaving && stagedImagePath != null) {
+      unawaited(_deleteImageSafely(stagedImagePath));
+    }
+
     _nameController.dispose();
     _descriptionController.dispose();
+
     super.dispose();
   }
 
@@ -257,9 +272,6 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
       );
 
       if (!updated) {
-        await _deleteImageSafely(_stagedImagePath);
-        _stagedImagePath = null;
-
         if (!mounted) return;
 
         _showMessage('Product could not be updated. It may no longer exist.');
@@ -282,9 +294,6 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
 
       Navigator.of(context).pop(true);
     } catch (_) {
-      await _deleteImageSafely(_stagedImagePath);
-      _stagedImagePath = null;
-
       if (!mounted) return;
 
       _showMessage('Unable to save product changes. Please try again.');
