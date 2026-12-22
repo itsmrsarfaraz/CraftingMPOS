@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/application_session_controller.dart';
@@ -500,15 +502,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.inventory_2_outlined, size: 38),
-            ),
+            _buildProductImage(product.imagePath),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -537,6 +531,42 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
+  Widget _buildProductImage(String? imagePath) {
+    final path = imagePath?.trim() ?? '';
+
+    return Container(
+      width: 104,
+      height: 104,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: path.isEmpty
+          ? _buildProductImagePlaceholder()
+          : Image.file(
+              File(path),
+              width: 104,
+              height: 104,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stackTrace) {
+                return _buildProductImagePlaceholder();
+              },
+            ),
+    );
+  }
+
+  Widget _buildProductImagePlaceholder() {
+    return Center(
+      child: Icon(
+        Icons.inventory_2_outlined,
+        size: 42,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
   Widget _buildProductInformation(ProductDetails details) {
     final product = details.product;
 
@@ -554,12 +584,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           value: product.description?.trim().isNotEmpty == true
               ? product.description!.trim()
               : 'No description provided',
-        ),
-        _InformationRow(
-          label: 'Image',
-          value: product.imagePath?.trim().isNotEmpty == true
-              ? 'Image path saved'
-              : 'No product image',
         ),
         _InformationRow(
           label: 'Created',
