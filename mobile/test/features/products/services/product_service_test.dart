@@ -6,12 +6,14 @@ import 'package:crafting_mpos/core/database/app_database.dart';
 import 'package:crafting_mpos/features/products/services/product_service.dart';
 import 'package:crafting_mpos/features/products/models/product_details.dart';
 import 'package:crafting_mpos/features/products/models/product_list_item.dart';
+import 'package:crafting_mpos/features/products/models/product_variant_input.dart';
 
 void main() {
   late AppDatabase database;
   late ProductService service;
 
   const businessId = 'business-001';
+  const branchId = 'branch-001';
   const otherBusinessId = 'business-002';
   const categoryId = 'category-001';
 
@@ -51,6 +53,25 @@ void main() {
         businessId: ownerBusinessId,
         name: name,
         isActive: Value(isActive),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<void> createBranch({
+    String id = branchId,
+    String ownerBusinessId = businessId,
+    String code = 'MAIN',
+  }) async {
+    final now = DateTime.now();
+
+    await database.createBranch(
+      BranchesCompanion.insert(
+        id: id,
+        businessId: ownerBusinessId,
+        name: 'Main Branch',
+        code: code,
         createdAt: now,
         updatedAt: now,
       ),
@@ -303,6 +324,180 @@ void main() {
       )..where((table) => table.id.equals('existing-product'))).getSingle();
 
       expect(remainingProduct.name, 'Existing Product');
+    });
+
+    group('opening stock', () {
+      test(
+        'Creates a product with opening stock and records its movement',
+        () async {
+          await createFixture();
+          await createBranch();
+
+          final productId = await service.createProduct(
+            businessId: businessId,
+            name: 'Mineral Water',
+            variantName: '1 Litre',
+            costPrice: 5000,
+            sellingPrice: 7000,
+            initialStockMilliunits: 2500,
+            branchId: branchId,
+          );
+
+          final variant = await (database.select(
+            database.productVariants,
+          )..where((table) => table.productId.equals(productId))).getSingle();
+
+          final stock = await (database.select(
+            database.branchStocks,
+          )..where((table) => table.variantId.equals(variant.id))).getSingle();
+
+          final movements = await database
+              .select(database.stockMovements)
+              .get();
+
+          expect(stock.branchId, branchId);
+          expect(stock.quantityMilliunits, 2500);
+          expect(movements, hasLength(1));
+          expect(movements.single.movementType, 'opening');
+          expect(movements.single.quantityDeltaMilliunits, 2500);
+          expect(movements.single.referenceType, 'product_creation');
+          expect(movements.single.referenceId, productId);
+        },
+      );
+
+      test(
+        'Creates multiple variants with their individual opening stock',
+        () async {
+          await createFixture();
+          await createBranch();
+
+          final productId = await service.createProductWithVariants(
+            businessId: businessId,
+            name: 'Coffee',
+            categoryId: categoryId,
+            branchId: branchId,
+            variants: const [
+              ProductVariantInput(
+                name: '250 g',
+                costPrice: 10000,
+                sellingPrice: 14000,
+                initialStockMilliunits: 3000,
+              ),
+              ProductVariantInput(
+                name: '500 g',
+                costPrice: 18000,
+                sellingPrice: 24000,
+                initialStockMilliunits: 5000,
+              ),
+            ],
+          );
+
+          final variants = await (database.select(
+            database.productVariants,
+          )..where((table) => table.productId.equals(productId))).get();
+
+          expect(variants, hasLength(2));
+
+          final stock250g =
+              await (database.select(database.branchStocks)..where(
+                    (table) => table.variantId.equals(
+                      variants
+                          .firstWhere((variant) => variant.name == '250 g')
+                          .id,
+                    ),
+                  ))
+                  .getSingle();
+
+          final stock500g =
+              await (database.select(database.branchStocks)..where(
+                    (table) => table.variantId.equals(
+                      variants
+                          .firstWhere((variant) => variant.name == '500 g')
+                          .id,
+                    ),
+                  ))
+                  .getSingle();
+
+          final movements = await database
+              .select(database.stockMovements)
+              .get();
+
+          expect(stock250g.quantityMilliunits, 3000);
+          expect(stock500g.quantityMilliunits, 5000);
+          expect(movements, hasLength(2));
+          expect(
+            movements.map((movement) => movement.quantityDeltaMilliunits),
+            containsAll([3000, 5000]),
+          );
+          expect(
+            movements.every((movement) => movement.movementType == 'opening'),
+            isTrue,
+          );
+        },
+      );
+
+      test('Creates an additional variant with opening stock', () async {
+        await createFixture();
+        await createBranch();
+
+        final productId = await service.createProduct(
+          businessId: businessId,
+          name: 'Notebook',
+          variantName: 'Standard',
+          costPrice: 1000,
+          sellingPrice: 1500,
+        );
+
+        final variantId = await service.createVariant(
+          businessId: businessId,
+          productId: productId,
+          name: 'Premium',
+          costPrice: 2000,
+          sellingPrice: 3000,
+          initialStockMilliunits: 4000,
+          branchId: branchId,
+        );
+
+        final stock = await (database.select(
+          database.branchStocks,
+        )..where((table) => table.variantId.equals(variantId))).getSingle();
+
+        final movement = await (database.select(
+          database.stockMovements,
+        )..where((table) => table.variantId.equals(variantId))).getSingle();
+
+        expect(stock.branchId, branchId);
+        expect(stock.quantityMilliunits, 4000);
+        expect(movement.movementType, 'opening');
+        expect(movement.quantityDeltaMilliunits, 4000);
+        expect(movement.referenceType, 'variant_creation');
+        expect(movement.referenceId, variantId);
+      });
+
+      test(
+        'Rolls back product creation when the opening-stock branch is invalid',
+        () async {
+          await createFixture();
+
+          await expectLater(
+            service.createProduct(
+              businessId: businessId,
+              name: 'Invalid Branch Product',
+              variantName: 'Standard',
+              costPrice: 1000,
+              sellingPrice: 1500,
+              initialStockMilliunits: 2000,
+              branchId: 'missing-branch',
+            ),
+            throwsA(isA<StateError>()),
+          );
+
+          expect(await productCount(), 0);
+          expect(await variantCount(), 0);
+          expect(await database.select(database.branchStocks).get(), isEmpty);
+          expect(await database.select(database.stockMovements).get(), isEmpty);
+        },
+      );
     });
 
     group('createVariant', () {

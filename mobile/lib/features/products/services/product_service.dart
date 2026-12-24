@@ -6,11 +6,14 @@ import '../../../core/database/app_database.dart';
 import '../models/product_details.dart';
 import '../models/product_list_item.dart';
 import '../models/product_variant_input.dart';
+import '../../inventory/services/stock_transaction_helper.dart';
 
 class ProductService {
-  ProductService(this._database);
+  ProductService(this._database)
+    : _stockHelper = StockTransactionHelper(_database);
 
   final AppDatabase _database;
+  final StockTransactionHelper _stockHelper;
 
   static final Random _random = Random.secure();
 
@@ -38,6 +41,9 @@ class ProductService {
     String? sku,
     String unit = 'piece',
     bool trackStock = true,
+    int initialStockMilliunits = 0,
+    String? branchId,
+    String? createdByUserId,
   }) async {
     final normalizedName = name.trim();
     final normalizedVariantName = variantName.trim();
@@ -47,6 +53,32 @@ class ProductService {
     final normalizedImagePath = _normalizeOptional(imagePath);
 
     final normalizedBusinessId = businessId.trim();
+
+    final normalizedBranchId = _normalizeOptional(branchId);
+    final normalizedCreatorId = _normalizeOptional(createdByUserId);
+
+    if (initialStockMilliunits < 0 ||
+        initialStockMilliunits > 0x7FFFFFFFFFFFFFFF) {
+      throw ArgumentError.value(
+        initialStockMilliunits,
+        'initialStockMilliunits',
+        'Opening stock must be non-negative and within the supported integer range.',
+      );
+    }
+
+    if (initialStockMilliunits > 0 && !trackStock) {
+      throw ArgumentError.value(
+        initialStockMilliunits,
+        'initialStockMilliunits',
+        'Opening stock cannot be assigned when stock tracking is disabled.',
+      );
+    }
+
+    if (initialStockMilliunits > 0 && normalizedBranchId == null) {
+      throw ArgumentError(
+        'A branch is required when opening stock is greater than zero.',
+      );
+    }
 
     if (normalizedBusinessId.isEmpty) {
       throw ArgumentError.value(
@@ -156,6 +188,40 @@ class ProductService {
               updatedAt: now,
             ),
           );
+
+      if (initialStockMilliunits > 0) {
+        await _stockHelper.requireActiveBranch(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId!,
+        );
+
+        if (normalizedCreatorId != null) {
+          await _stockHelper.validateActiveUser(
+            businessId: normalizedBusinessId,
+            userId: normalizedCreatorId,
+          );
+        }
+
+        await _stockHelper.applyStockDelta(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId,
+          variantId: variantId,
+          delta: initialStockMilliunits,
+        );
+
+        await _stockHelper.insertMovement(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId,
+          variantId: variantId,
+          movementType: 'opening',
+          quantityDeltaMilliunits: initialStockMilliunits,
+          unitCostPaisa: costPrice,
+          referenceType: 'product_creation',
+          referenceId: productId,
+          note: 'Opening stock',
+          createdByUserId: normalizedCreatorId,
+        );
+      }
     });
 
     return productId;
@@ -175,12 +241,38 @@ class ProductService {
     String? categoryId,
     String? description,
     String? imagePath,
+    String? branchId,
+    String? createdByUserId,
   }) async {
     final normalizedBusinessId = businessId.trim();
     final normalizedName = name.trim();
     final normalizedCategoryId = _normalizeOptional(categoryId);
     final normalizedDescription = _normalizeOptional(description);
     final normalizedImagePath = _normalizeOptional(imagePath);
+    final normalizedBranchId = _normalizeOptional(branchId);
+    final normalizedCreatorId = _normalizeOptional(createdByUserId);
+
+    final hasOpeningStock = variants.any(
+      (variant) => variant.initialStockMilliunits > 0,
+    );
+
+    if (variants.any((variant) => variant.initialStockMilliunits < 0)) {
+      throw ArgumentError('Opening stock cannot be negative.');
+    }
+
+    if (variants.any(
+      (variant) => variant.initialStockMilliunits > 0 && !variant.trackStock,
+    )) {
+      throw ArgumentError(
+        'Opening stock cannot be assigned when stock tracking is disabled.',
+      );
+    }
+
+    if (hasOpeningStock && normalizedBranchId == null) {
+      throw ArgumentError(
+        'A branch is required when opening stock is greater than zero.',
+      );
+    }
 
     if (normalizedBusinessId.isEmpty) {
       throw ArgumentError.value(
@@ -247,6 +339,7 @@ class ProductService {
 
       normalizedVariants.add(
         ProductVariantInput(
+          initialStockMilliunits: variant.initialStockMilliunits,
           name: normalizedVariantName,
           costPrice: variant.costPrice,
           sellingPrice: variant.sellingPrice,
@@ -266,6 +359,20 @@ class ProductService {
           await (_database.select(_database.businessSettings)
                 ..where((table) => table.id.equals(normalizedBusinessId)))
               .getSingleOrNull();
+
+      if (hasOpeningStock) {
+        await _stockHelper.requireActiveBranch(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId!,
+        );
+
+        if (normalizedCreatorId != null) {
+          await _stockHelper.validateActiveUser(
+            businessId: normalizedBusinessId,
+            userId: normalizedCreatorId,
+          );
+        }
+      }
 
       if (business == null) {
         throw StateError('Business does not exist.');
@@ -287,24 +394,6 @@ class ProductService {
         }
       }
 
-      for (final variant in normalizedVariants) {
-        final sku = variant.sku;
-
-        if (sku == null) continue;
-
-        final existingVariant =
-            await (_database.select(_database.productVariants)..where(
-                  (table) =>
-                      table.businessId.equals(normalizedBusinessId) &
-                      table.sku.equals(sku),
-                ))
-                .getSingleOrNull();
-
-        if (existingVariant != null) {
-          throw StateError('SKU already exists in this business.');
-        }
-      }
-
       await _database
           .into(_database.products)
           .insert(
@@ -321,15 +410,33 @@ class ProductService {
           );
 
       for (final variant in normalizedVariants) {
+        final sku = variant.sku;
+
+        if (sku != null) {
+          final existingVariant =
+              await (_database.select(_database.productVariants)..where(
+                    (table) =>
+                        table.businessId.equals(normalizedBusinessId) &
+                        table.sku.equals(sku),
+                  ))
+                  .getSingleOrNull();
+
+          if (existingVariant != null) {
+            throw StateError('SKU already exists in this business.');
+          }
+        }
+
+        final variantId = _newId('variant');
+
         await _database
             .into(_database.productVariants)
             .insert(
               ProductVariantsCompanion.insert(
-                id: _newId('variant'),
+                id: variantId,
                 businessId: normalizedBusinessId,
                 productId: productId,
                 name: variant.name,
-                sku: Value(variant.sku),
+                sku: Value(sku),
                 attributes: Value(variant.attributes),
                 costPrice: variant.costPrice,
                 sellingPrice: variant.sellingPrice,
@@ -339,6 +446,28 @@ class ProductService {
                 updatedAt: now,
               ),
             );
+
+        if (variant.initialStockMilliunits > 0) {
+          await _stockHelper.applyStockDelta(
+            businessId: normalizedBusinessId,
+            branchId: normalizedBranchId!,
+            variantId: variantId,
+            delta: variant.initialStockMilliunits,
+          );
+
+          await _stockHelper.insertMovement(
+            businessId: normalizedBusinessId,
+            branchId: normalizedBranchId,
+            variantId: variantId,
+            movementType: 'opening',
+            quantityDeltaMilliunits: variant.initialStockMilliunits,
+            unitCostPaisa: variant.costPrice,
+            referenceType: 'product_creation',
+            referenceId: productId,
+            note: 'Opening stock',
+            createdByUserId: normalizedCreatorId,
+          );
+        }
       }
     });
 
@@ -358,6 +487,9 @@ class ProductService {
     String? attributes,
     String unit = 'piece',
     bool trackStock = true,
+    int initialStockMilliunits = 0,
+    String? branchId,
+    String? createdByUserId,
   }) async {
     final normalizedBusinessId = businessId.trim();
     final normalizedProductId = productId.trim();
@@ -365,6 +497,31 @@ class ProductService {
     final normalizedSku = _normalizeOptional(sku);
     final normalizedAttributes = _normalizeOptional(attributes);
     final normalizedUnit = unit.trim();
+    final normalizedBranchId = _normalizeOptional(branchId);
+    final normalizedCreatorId = _normalizeOptional(createdByUserId);
+
+    if (initialStockMilliunits < 0 ||
+        initialStockMilliunits > 0x7FFFFFFFFFFFFFFF) {
+      throw ArgumentError.value(
+        initialStockMilliunits,
+        'initialStockMilliunits',
+        'Opening stock must be non-negative and within the supported integer range.',
+      );
+    }
+
+    if (initialStockMilliunits > 0 && !trackStock) {
+      throw ArgumentError.value(
+        initialStockMilliunits,
+        'initialStockMilliunits',
+        'Opening stock cannot be assigned when stock tracking is disabled.',
+      );
+    }
+
+    if (initialStockMilliunits > 0 && normalizedBranchId == null) {
+      throw ArgumentError(
+        'A branch is required when opening stock is greater than zero.',
+      );
+    }
 
     if (normalizedBusinessId.isEmpty) {
       throw ArgumentError.value(
@@ -460,6 +617,40 @@ class ProductService {
               updatedAt: now,
             ),
           );
+
+      if (initialStockMilliunits > 0) {
+        await _stockHelper.requireActiveBranch(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId!,
+        );
+
+        if (normalizedCreatorId != null) {
+          await _stockHelper.validateActiveUser(
+            businessId: normalizedBusinessId,
+            userId: normalizedCreatorId,
+          );
+        }
+
+        await _stockHelper.applyStockDelta(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId,
+          variantId: variantId,
+          delta: initialStockMilliunits,
+        );
+
+        await _stockHelper.insertMovement(
+          businessId: normalizedBusinessId,
+          branchId: normalizedBranchId,
+          variantId: variantId,
+          movementType: 'opening',
+          quantityDeltaMilliunits: initialStockMilliunits,
+          unitCostPaisa: costPrice,
+          referenceType: 'variant_creation',
+          referenceId: variantId,
+          note: 'Opening stock',
+          createdByUserId: normalizedCreatorId,
+        );
+      }
     });
 
     return variantId;

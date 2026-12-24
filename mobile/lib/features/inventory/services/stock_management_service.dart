@@ -179,4 +179,99 @@ class StockManagementService {
       );
     });
   }
+
+  /// Sets the actual stock quantity for a variant at a branch.
+  ///
+  /// The requested quantity is the new total, not a movement quantity.
+  /// The difference is recorded as an adjustment movement.
+  /// A quantity of zero is allowed.
+  Future<void> setStockLevel({
+    required String businessId,
+    required String branchId,
+    required String variantId,
+    required int quantityMilliunits,
+    String? note,
+    String? createdByUserId,
+  }) async {
+    if (quantityMilliunits < 0 || quantityMilliunits > 0x7FFFFFFFFFFFFFFF) {
+      throw ArgumentError.value(
+        quantityMilliunits,
+        'quantityMilliunits',
+        'Stock level must be non-negative and within the supported integer range.',
+      );
+    }
+
+    final normalizedBusinessId = businessId.trim();
+    final normalizedBranchId = branchId.trim();
+    final normalizedVariantId = variantId.trim();
+    final normalizedNote = note?.trim();
+    final normalizedCreatorId = createdByUserId?.trim();
+
+    if (normalizedBusinessId.isEmpty ||
+        normalizedBranchId.isEmpty ||
+        normalizedVariantId.isEmpty) {
+      throw ArgumentError('Business, branch, and variant IDs cannot be empty.');
+    }
+
+    await _database.transaction(() async {
+      await _stockHelper.requireActiveBranch(
+        businessId: normalizedBusinessId,
+        branchId: normalizedBranchId,
+      );
+
+      final variant = await _stockHelper.requireActiveVariant(
+        businessId: normalizedBusinessId,
+        variantId: normalizedVariantId,
+      );
+
+      if (!variant.trackStock) {
+        throw StateError(
+          'Stock cannot be adjusted when stock tracking is disabled.',
+        );
+      }
+
+      if (normalizedCreatorId != null && normalizedCreatorId.isNotEmpty) {
+        await _stockHelper.validateActiveUser(
+          businessId: normalizedBusinessId,
+          userId: normalizedCreatorId,
+        );
+      }
+
+      final currentQuantity = await _stockHelper.getAvailableStock(
+        businessId: normalizedBusinessId,
+        branchId: normalizedBranchId,
+        variantId: normalizedVariantId,
+      );
+
+      final delta = quantityMilliunits - currentQuantity;
+
+      if (delta == 0) {
+        return;
+      }
+
+      await _stockHelper.applyStockDelta(
+        businessId: normalizedBusinessId,
+        branchId: normalizedBranchId,
+        variantId: normalizedVariantId,
+        delta: delta,
+      );
+
+      await _stockHelper.insertMovement(
+        businessId: normalizedBusinessId,
+        branchId: normalizedBranchId,
+        variantId: normalizedVariantId,
+        movementType: delta > 0 ? 'adjustment_in' : 'adjustment_out',
+        quantityDeltaMilliunits: delta,
+        unitCostPaisa: variant.costPrice,
+        referenceType: 'stock_level_adjustment',
+        referenceId: normalizedVariantId,
+        note: normalizedNote?.isEmpty ?? true
+            ? 'Stock level updated'
+            : normalizedNote,
+        createdByUserId: normalizedCreatorId?.isEmpty ?? true
+            ? null
+            : normalizedCreatorId,
+      );
+    });
+  }
 }

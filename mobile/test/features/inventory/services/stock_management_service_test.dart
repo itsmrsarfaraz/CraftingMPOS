@@ -332,5 +332,142 @@ void main() {
       expect(await getStock(branchId), 0);
       expect(await getMovementCount(), 0);
     });
+
+    test('Setting stock level creates an adjustment-in movement', () async {
+      await createFixture();
+
+      await service.setStockLevel(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variantId,
+        quantityMilliunits: 12000,
+        note: 'Physical stock count',
+      );
+
+      expect(await getStock(branchId), 12000);
+      expect(await getMovementCount(), 1);
+
+      final movement =
+          (await database.select(database.stockMovements).get()).single;
+
+      expect(movement.movementType, 'adjustment_in');
+      expect(movement.quantityDeltaMilliunits, 12000);
+      expect(movement.referenceType, 'stock_level_adjustment');
+      expect(movement.note, 'Physical stock count');
+    });
+
+    test(
+      'Setting a lower stock level creates an adjustment-out movement',
+      () async {
+        await createFixture();
+
+        await service.recordMovement(
+          businessId: businessId,
+          branchId: branchId,
+          variantId: variantId,
+          type: StockMovementType.opening,
+          quantityMilliunits: 10000,
+        );
+
+        await service.setStockLevel(
+          businessId: businessId,
+          branchId: branchId,
+          variantId: variantId,
+          quantityMilliunits: 4000,
+        );
+
+        expect(await getStock(branchId), 4000);
+        expect(await getMovementCount(), 2);
+
+        final movements = await database.select(database.stockMovements).get();
+        final adjustment = movements.last;
+
+        expect(adjustment.movementType, 'adjustment_out');
+        expect(adjustment.quantityDeltaMilliunits, -6000);
+      },
+    );
+
+    test('Setting the same stock level creates no movement', () async {
+      await createFixture();
+
+      await service.setStockLevel(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variantId,
+        quantityMilliunits: 5000,
+      );
+
+      final movementCountBefore = await getMovementCount();
+
+      await service.setStockLevel(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variantId,
+        quantityMilliunits: 5000,
+      );
+
+      expect(await getStock(branchId), 5000);
+      expect(await getMovementCount(), movementCountBefore);
+    });
+
+    test('Setting stock level to zero records the stock reduction', () async {
+      await createFixture();
+
+      await service.recordMovement(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variantId,
+        type: StockMovementType.opening,
+        quantityMilliunits: 7500,
+      );
+
+      await service.setStockLevel(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variantId,
+        quantityMilliunits: 0,
+      );
+
+      expect(await getStock(branchId), 0);
+      expect(await getMovementCount(), 2);
+
+      final movements = await database.select(database.stockMovements).get();
+      expect(movements.last.movementType, 'adjustment_out');
+      expect(movements.last.quantityDeltaMilliunits, -7500);
+    });
+
+    test('Rejects negative stock levels without changing data', () async {
+      await createFixture();
+
+      await expectLater(
+        service.setStockLevel(
+          businessId: businessId,
+          branchId: branchId,
+          variantId: variantId,
+          quantityMilliunits: -1000,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+
+      expect(await getStock(branchId), 0);
+      expect(await getMovementCount(), 0);
+    });
+
+    test('Rejects stock level changes when tracking is disabled', () async {
+      await createFixture(trackStock: false);
+
+      await expectLater(
+        service.setStockLevel(
+          businessId: businessId,
+          branchId: branchId,
+          variantId: variantId,
+          quantityMilliunits: 5000,
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(await getStock(branchId), 0);
+      expect(await getMovementCount(), 0);
+    });
   });
 }
