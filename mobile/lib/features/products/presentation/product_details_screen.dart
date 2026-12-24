@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../app/application_session_controller.dart';
 import '../../../core/database/app_database.dart';
 import '../../barcode_qr/services/product_code_service.dart';
+import '../../inventory/services/stock_management_service.dart';
+import '../../inventory/services/stock_query_service.dart';
 import '../models/product_details.dart';
 import '../services/product_service.dart';
 import 'product_edit_screen.dart';
@@ -31,6 +33,8 @@ class ProductDetailsScreen extends StatefulWidget {
 }
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
+  static const int _maxStockInMilliunits = 0x7FFFFFFFFFFFFFFF;
+
   bool _isLoading = true;
   String? _loadError;
   ProductDetails? _details;
@@ -39,9 +43,33 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   bool _isUpdatingProductStatus = false;
   final Set<String> _updatingVariantIds = {};
 
+  final Map<String, int> _stockByVariantId = {};
+  final Set<String> _adjustingStockVariantIds = {};
+
+  bool _isLoadingStock = false;
+  String? _stockLoadError;
+
   String? get _businessId => widget.controller.session?.user.businessId;
 
   bool get _canView => widget.controller.hasPermission('products.view');
+
+  String? get _activeBranchId => widget.controller.session?.activeBranch?.id;
+
+  String? get _activeBranchName =>
+      widget.controller.session?.activeBranch?.name;
+
+  String? get _userId => widget.controller.session?.user.id;
+
+  bool get _canViewStock => widget.controller.hasPermission('inventory.view');
+
+  bool get _canAdjustStock =>
+      _canViewStock && widget.controller.hasPermission('inventory.adjust');
+
+  StockQueryService get _stockQueryService =>
+      StockQueryService(widget.database);
+
+  StockManagementService get _stockManagementService =>
+      StockManagementService(widget.database);
 
   @override
   void initState() {
@@ -250,6 +278,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _details = details;
         _isLoading = false;
       });
+
+      if (details != null) {
+        await _loadStockLevels(details);
+      }
     } catch (_) {
       if (!mounted) return;
 
@@ -257,6 +289,129 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _isLoading = false;
         _loadError = 'Unable to load product details. Please try again.';
       });
+    }
+  }
+
+  Future<void> _loadStockLevels(ProductDetails details) async {
+    if (!_canViewStock || _activeBranchId == null) {
+      if (!mounted) return;
+
+      setState(() {
+        _stockByVariantId.clear();
+        _stockLoadError = null;
+        _isLoadingStock = false;
+      });
+      return;
+    }
+
+    final businessId = _businessId;
+    final branchId = _activeBranchId;
+
+    if (businessId == null || branchId == null) return;
+
+    final trackedVariants = details.variants
+        .where((variant) => variant.trackStock)
+        .toList();
+
+    setState(() {
+      _isLoadingStock = true;
+      _stockLoadError = null;
+    });
+
+    try {
+      final entries = await Future.wait(
+        trackedVariants.map((variant) async {
+          final quantity = await _stockQueryService.getCurrentStock(
+            businessId: businessId,
+            branchId: branchId,
+            variantId: variant.id,
+          );
+
+          return MapEntry(variant.id, quantity);
+        }),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _stockByVariantId
+          ..clear()
+          ..addEntries(entries);
+        _isLoadingStock = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _stockLoadError = 'Unable to load stock quantities.';
+        _isLoadingStock = false;
+      });
+    }
+  }
+
+  Future<void> _setStockLevel(ProductVariant variant) async {
+    if (!_canAdjustStock) {
+      _showMessage('You do not have permission to adjust stock.');
+      return;
+    }
+
+    final businessId = _businessId;
+    final branchId = _activeBranchId;
+    final userId = _userId;
+
+    if (businessId == null || branchId == null || userId == null) {
+      _showMessage('A valid business, branch and user session is required.');
+      return;
+    }
+
+    if (!variant.trackStock) {
+      _showMessage('Stock tracking is disabled for this variant.');
+      return;
+    }
+
+    if (_adjustingStockVariantIds.contains(variant.id)) return;
+
+    final currentQuantity = _stockByVariantId[variant.id] ?? 0;
+    final newQuantity = await showDialog<int>(
+      context: context,
+      builder: (_) => _SetStockLevelDialog(
+        variant: variant,
+        branchName: _activeBranchName ?? 'Active branch',
+        currentQuantity: currentQuantity,
+        formatQuantity: _formatStockQuantity,
+        parseQuantity: _parseStockQuantity,
+      ),
+    );
+
+    if (!mounted || newQuantity == null) return;
+
+    setState(() => _adjustingStockVariantIds.add(variant.id));
+
+    try {
+      await _stockManagementService.setStockLevel(
+        businessId: businessId,
+        branchId: branchId,
+        variantId: variant.id,
+        quantityMilliunits: newQuantity,
+        createdByUserId: userId,
+      );
+
+      if (!mounted) return;
+
+      _showMessage('Stock level updated successfully.');
+
+      final details = _details;
+      if (details != null) {
+        await _loadStockLevels(details);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Unable to update stock. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _adjustingStockVariantIds.remove(variant.id));
+      }
     }
   }
 
@@ -355,6 +510,39 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final fraction = (paisa % 100).toString().padLeft(2, '0');
 
     return '$whole.$fraction';
+  }
+
+  int? _parseStockQuantity(String input) {
+    final value = input.trim();
+
+    if (value.isEmpty ||
+        !RegExp(r'^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$').hasMatch(value)) {
+      return null;
+    }
+
+    try {
+      final parts = value.split('.');
+      final whole = BigInt.parse(parts.first.isEmpty ? '0' : parts.first);
+      final fraction = parts.length == 1 ? '000' : parts[1].padRight(3, '0');
+
+      final milliunits = (whole * BigInt.from(1000)) + BigInt.parse(fraction);
+
+      if (milliunits > BigInt.from(_maxStockInMilliunits)) {
+        return null;
+      }
+
+      return milliunits.toInt();
+    } on FormatException {
+      return null;
+    }
+  }
+
+  String _formatStockQuantity(int milliunits) {
+    final whole = milliunits ~/ 1000;
+    final fraction = (milliunits % 1000).toString().padLeft(3, '0');
+    final trimmedFraction = fraction.replaceFirst(RegExp(r'0+$'), '');
+
+    return trimmedFraction.isEmpty ? '$whole' : '$whole.$trimmedFraction';
   }
 
   String _formatDateTime(DateTime value) {
@@ -726,8 +914,96 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ),
             ],
           ),
+          if (variant.trackStock) ...[
+            const SizedBox(height: 12),
+            _buildVariantStockSection(variant),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildVariantStockSection(ProductVariant variant) {
+    if (!_canViewStock) {
+      return const SizedBox.shrink();
+    }
+
+    final branchId = _activeBranchId;
+
+    if (branchId == null || branchId.isEmpty) {
+      return const Text(
+        'Select a branch to view stock.',
+        style: TextStyle(fontSize: 13),
+      );
+    }
+
+    if (_isLoadingStock) {
+      return const Row(
+        children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 10),
+          Text('Loading stock...'),
+        ],
+      );
+    }
+
+    if (_stockLoadError != null) {
+      return Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Unable to load stock quantity.',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+          TextButton(
+            onPressed: _details == null
+                ? null
+                : () => _loadStockLevels(_details!),
+            child: const Text('Retry'),
+          ),
+        ],
+      );
+    }
+
+    final quantity = _stockByVariantId[variant.id] ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InformationRow(
+          label: 'Available stock',
+          value: '${_formatStockQuantity(quantity)} ${variant.unit}',
+          emphasize: true,
+        ),
+        if (_canAdjustStock && variant.isActive)
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed:
+                  _adjustingStockVariantIds.contains(variant.id) ||
+                      _isLoadingStock
+                  ? null
+                  : () => _setStockLevel(variant),
+              icon: _adjustingStockVariantIds.contains(variant.id)
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.edit_outlined, size: 18),
+              label: Text(
+                _adjustingStockVariantIds.contains(variant.id)
+                    ? 'Updating...'
+                    : 'Set stock',
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -831,6 +1107,106 @@ class _StatusChip extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
+    );
+  }
+}
+
+class _SetStockLevelDialog extends StatefulWidget {
+  const _SetStockLevelDialog({
+    required this.variant,
+    required this.branchName,
+    required this.currentQuantity,
+    required this.formatQuantity,
+    required this.parseQuantity,
+  });
+
+  final ProductVariant variant;
+  final String branchName;
+  final int currentQuantity;
+  final String Function(int) formatQuantity;
+  final int? Function(String) parseQuantity;
+
+  @override
+  State<_SetStockLevelDialog> createState() => _SetStockLevelDialogState();
+}
+
+class _SetStockLevelDialogState extends State<_SetStockLevelDialog> {
+  late final TextEditingController _quantityController;
+  String? _validationError;
+
+  @override
+  void initState() {
+    super.initState();
+    _quantityController = TextEditingController(
+      text: widget.formatQuantity(widget.currentQuantity),
+    );
+  }
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final quantity = widget.parseQuantity(_quantityController.text);
+
+    if (quantity == null) {
+      setState(() {
+        _validationError =
+            'Enter a valid non-negative quantity with up to 3 decimal places.';
+      });
+      return;
+    }
+
+    Navigator.of(context).pop(quantity);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = widget.variant;
+
+    return AlertDialog(
+      title: const Text('Set stock level'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Variant: ${variant.name}'),
+          const SizedBox(height: 4),
+          Text('Branch: ${widget.branchName}'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _quantityController,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'New stock quantity (${variant.unit})',
+              hintText: 'e.g. 12.500',
+              errorText: _validationError,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Current stock: '
+            '${widget.formatQuantity(widget.currentQuantity)} ${variant.unit}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Maximum precision: 3 decimal places.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _save, child: const Text('Save stock')),
+      ],
     );
   }
 }

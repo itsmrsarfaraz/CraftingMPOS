@@ -14,6 +14,7 @@ import 'package:crafting_mpos/features/products/services/product_service.dart';
 import 'package:crafting_mpos/features/session_management/models/authenticated_session.dart';
 import 'package:crafting_mpos/features/session_management/services/session_service.dart';
 import 'package:crafting_mpos/features/barcode_qr/services/product_code_service.dart';
+import 'package:crafting_mpos/features/inventory/services/stock_management_service.dart';
 
 void main() {
   late AppDatabase database;
@@ -76,6 +77,37 @@ void main() {
     );
   }
 
+  Future<void> createBranch() async {
+    final now = DateTime.now();
+
+    await database.createBranch(
+      BranchesCompanion.insert(
+        id: branch.id,
+        businessId: businessId,
+        name: branch.name,
+        code: branch.code,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<void> createDatabaseUser() async {
+    final now = DateTime.now();
+
+    await database.createUser(
+      UsersCompanion.insert(
+        id: user.id,
+        businessId: businessId,
+        username: user.username,
+        displayName: user.displayName,
+        passwordHash: 'test-password-hash',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
   Future<String> createProduct() async {
     return productService.createProduct(
       businessId: businessId,
@@ -99,6 +131,25 @@ void main() {
     }
 
     return details;
+  }
+
+  Future<String> createProductWithStock({int quantityMilliunits = 5000}) async {
+    await createBranch();
+    await createDatabaseUser();
+
+    final productId = await createProduct();
+    final details = await getDetails(productId);
+    final variant = details.variants.single;
+
+    await StockManagementService(database).setStockLevel(
+      businessId: businessId,
+      branchId: branch.id,
+      variantId: variant.id,
+      quantityMilliunits: quantityMilliunits,
+      createdByUserId: user.id,
+    );
+
+    return productId;
   }
 
   Future<ApplicationSessionController> createController({
@@ -234,6 +285,126 @@ void main() {
       );
       expect(find.text('500 ml Bottle'), findsOneWidget);
       expect(find.text('Add Variant'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('ProductDetailsScreen stock visibility', () {
+    testWidgets('displays stock for the active branch', (tester) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProductWithStock(quantityMilliunits: 5000);
+
+      await pumpDetails(
+        tester,
+        productId: productId,
+        permissions: {'products.view', 'inventory.view'},
+      );
+
+      expect(find.text('Available stock'), findsOneWidget);
+      expect(find.text('5 piece'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hides stock without inventory.view permission', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProductWithStock();
+
+      await pumpDetails(
+        tester,
+        productId: productId,
+        permissions: {'products.view'},
+      );
+
+      expect(find.text('Available stock'), findsNothing);
+      expect(find.text('Set stock'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hides Set stock without inventory.adjust permission', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProductWithStock();
+
+      await pumpDetails(
+        tester,
+        productId: productId,
+        permissions: {'products.view', 'inventory.view'},
+      );
+
+      expect(find.text('Available stock'), findsOneWidget);
+      expect(find.text('5 piece'), findsOneWidget);
+      expect(find.text('Set stock'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('updates stock and records an adjustment movement', (
+      tester,
+    ) async {
+      await createBusiness();
+      await createCategory();
+
+      final productId = await createProductWithStock(quantityMilliunits: 5000);
+
+      final originalDetails = await getDetails(productId);
+      final variantId = originalDetails.variants.single.id;
+
+      await pumpDetails(
+        tester,
+        productId: productId,
+        permissions: {'products.view', 'inventory.view', 'inventory.adjust'},
+      );
+
+      expect(find.text('5 piece'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Set stock'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Set stock level'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'New stock quantity (piece)'),
+        '7.250',
+      );
+
+      await tester.tap(find.text('Save stock'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('7.25 piece'), findsOneWidget);
+      expect(find.text('Stock level updated successfully.'), findsOneWidget);
+
+      final stockRows = await database.select(database.branchStocks).get();
+
+      expect(stockRows, hasLength(1));
+      expect(stockRows.single.businessId, businessId);
+      expect(stockRows.single.branchId, branch.id);
+      expect(stockRows.single.variantId, variantId);
+      expect(stockRows.single.quantityMilliunits, 7250);
+
+      final movements = await database.select(database.stockMovements).get();
+
+      expect(movements, hasLength(2));
+
+      final adjustment = movements.singleWhere(
+        (movement) =>
+            movement.movementType == 'adjustment_in' &&
+            movement.quantityDeltaMilliunits == 2250,
+      );
+
+      expect(adjustment.businessId, businessId);
+      expect(adjustment.branchId, branch.id);
+      expect(adjustment.variantId, variantId);
+      expect(adjustment.quantityDeltaMilliunits, 2250);
+      expect(adjustment.createdByUserId, user.id);
+
       expect(tester.takeException(), isNull);
     });
   });

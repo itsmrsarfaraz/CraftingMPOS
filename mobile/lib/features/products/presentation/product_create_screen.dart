@@ -30,6 +30,9 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
   static const String _noCategory = '__none__';
 
   static final BigInt _maxPriceInPaisa = BigInt.parse('9223372036854775807');
+  static final BigInt _maxStockInMilliunits = BigInt.parse(
+    '9223372036854775807',
+  );
 
   static const Map<String, String> _units = {
     'piece': 'Piece',
@@ -56,6 +59,8 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
   String? _categoryId;
   String? _imagePath;
   String _currencyCode = 'PKR';
+  String? _activeBranchId;
+  String? _activeBranchName;
 
   bool _isVariableProduct = false;
   bool _isLoading = true;
@@ -103,12 +108,14 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
       final results = await Future.wait([
         widget.database.getAllBusinessSettings(),
         widget.database.getCategoriesForBusiness(businessId),
+        widget.database.getBranchesForBusiness(businessId),
       ]);
 
       if (!mounted) return;
 
       final businesses = results[0] as List<BusinessSetting>;
       final categories = results[1] as List<Category>;
+      final branches = results[2] as List<Branche>;
 
       final business = businesses.where((item) => item.id == businessId);
 
@@ -116,11 +123,29 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
         throw StateError('Business settings could not be found.');
       }
 
+      final session = widget.controller.session;
+      final activeBranch = session?.activeBranch;
+
+      final assignedBranchIds =
+          session?.user.branches.map((branch) => branch.id).toSet() ??
+          <String>{};
+
+      final validBranches = branches.where(
+        (branch) =>
+            branch.isActive &&
+            branch.id == activeBranch?.id &&
+            assignedBranchIds.contains(branch.id),
+      );
+
+      final selectedBranch = validBranches.isEmpty ? null : validBranches.first;
+
       setState(() {
         _currencyCode = business.first.currencyCode;
         _categories = categories
             .where((category) => category.isActive)
             .toList();
+        _activeBranchId = selectedBranch?.id;
+        _activeBranchName = selectedBranch?.name;
         _isLoading = false;
       });
     } catch (_) {
@@ -156,6 +181,43 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
     }
 
     return amountInPaisa.toInt();
+  }
+
+  int? _parseInitialStock(String value) {
+    final normalized = value.trim();
+
+    if (normalized.isEmpty) return 0;
+
+    if (!RegExp(r'^\d+(\.\d{1,3})?$').hasMatch(normalized)) {
+      return null;
+    }
+
+    final parts = normalized.split('.');
+    final whole = BigInt.tryParse(parts[0]);
+
+    if (whole == null) return null;
+
+    final fraction = parts.length == 2
+        ? BigInt.parse(parts[1].padRight(3, '0'))
+        : BigInt.zero;
+
+    final quantity = whole * BigInt.from(1000) + fraction;
+
+    if (quantity > _maxStockInMilliunits) return null;
+
+    return quantity.toInt();
+  }
+
+  String? _validateInitialStock(String? value) {
+    final normalized = value?.trim() ?? '';
+
+    if (normalized.isEmpty) return null;
+
+    if (_parseInitialStock(normalized) == null) {
+      return 'Enter a valid quantity with up to 3 decimal places.';
+    }
+
+    return null;
   }
 
   String? _validatePrice(String? value) {
@@ -276,6 +338,22 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
 
       if (costPrice == null || sellingPrice == null) return;
 
+      final initialStock = variant.trackStock
+          ? _parseInitialStock(variant.initialStock.text)
+          : 0;
+
+      if (initialStock == null) {
+        _showMessage('Enter a valid opening stock quantity for every variant.');
+        return;
+      }
+
+      if (initialStock > 0 && _activeBranchId == null) {
+        _showMessage(
+          'Select a valid active branch before entering opening stock.',
+        );
+        return;
+      }
+
       variants.add(
         ProductVariantInput(
           name: variant.name.text.trim(),
@@ -284,6 +362,7 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
           sellingPrice: sellingPrice,
           unit: variant.unit,
           trackStock: variant.trackStock,
+          initialStockMilliunits: initialStock,
         ),
       );
     }
@@ -293,6 +372,13 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
     try {
       final name = _nameController.text.trim();
       final description = _descriptionController.text.trim();
+      final hasOpeningStock = variants.any(
+        (variant) => variant.initialStockMilliunits > 0,
+      );
+      final branchId = hasOpeningStock ? _activeBranchId : null;
+      final createdByUserId = hasOpeningStock
+          ? widget.controller.session?.user.id
+          : null;
 
       if (_isVariableProduct) {
         await widget.productService.createProductWithVariants(
@@ -302,6 +388,8 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
           categoryId: _categoryId,
           description: description.isEmpty ? null : description,
           imagePath: _imagePath,
+          branchId: branchId,
+          createdByUserId: createdByUserId,
         );
       } else {
         final variant = variants.first;
@@ -318,6 +406,9 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
           sku: variant.sku,
           unit: variant.unit,
           trackStock: variant.trackStock,
+          initialStockMilliunits: variant.initialStockMilliunits,
+          branchId: branchId,
+          createdByUserId: createdByUserId,
         );
       }
 
@@ -569,13 +660,30 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.info_outline,
+                          Icons.store_outlined,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Opening stock is added separately through inventory management after the product is created.',
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Stock Location',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _activeBranchName ??
+                                    'No active branch selected',
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Opening stock will be recorded for this branch. '
+                                'You can adjust stock later from product details.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -836,6 +944,28 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                 'Enable inventory quantity tracking for this variant.',
               ),
             ),
+            if (variant.trackStock) ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: variant.initialStock,
+                enabled: !_isSaving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'Opening Stock',
+                  hintText: '0',
+                  suffixText: variant.unit,
+                  prefixIcon: const Icon(Icons.inventory_2_outlined),
+                  helperText: 'Enter the quantity currently available.',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: _validateInitialStock,
+              ),
+            ],
           ],
         ),
       ),
@@ -870,6 +1000,7 @@ class _VariantFormData {
   final TextEditingController sku = TextEditingController();
   final TextEditingController costPrice = TextEditingController();
   final TextEditingController sellingPrice = TextEditingController();
+  final TextEditingController initialStock = TextEditingController();
 
   String unit = 'piece';
   bool trackStock = true;
@@ -879,5 +1010,6 @@ class _VariantFormData {
     sku.dispose();
     costPrice.dispose();
     sellingPrice.dispose();
+    initialStock.dispose();
   }
 }

@@ -58,6 +58,37 @@ void main() {
     );
   }
 
+  Future<void> createBranch() async {
+    final now = DateTime.now();
+
+    await database.createBranch(
+      BranchesCompanion.insert(
+        id: branch.id,
+        businessId: businessId,
+        name: branch.name,
+        code: branch.code,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<void> createDatabaseUser() async {
+    final now = DateTime.now();
+
+    await database.createUser(
+      UsersCompanion.insert(
+        id: user.id,
+        businessId: businessId,
+        username: user.username,
+        displayName: user.displayName,
+        passwordHash: 'test-password-hash',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
   Future<ApplicationSessionController> createController({
     Set<String> permissions = const {'products.create'},
   }) async {
@@ -316,6 +347,78 @@ void main() {
       expect(find.text('Open form'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('saves fractional opening stock in milliunits', (tester) async {
+      await createBusiness();
+      await createBranch();
+      await createDatabaseUser();
+
+      await openCreateScreen(tester);
+      await fillValidForm(tester);
+
+      await enterFormField(tester, label: 'Opening Stock', value: '2.375');
+
+      await tester.tap(find.text('Save Product'));
+      await tester.pumpAndSettle();
+
+      final products = await database.select(database.products).get();
+      final variants = await database.select(database.productVariants).get();
+      final stocks = await database.select(database.branchStocks).get();
+      final movements = await database.select(database.stockMovements).get();
+
+      expect(products, hasLength(1));
+      expect(variants, hasLength(1));
+
+      expect(stocks, hasLength(1));
+      expect(stocks.single.businessId, businessId);
+      expect(stocks.single.branchId, branch.id);
+      expect(stocks.single.variantId, variants.single.id);
+      expect(stocks.single.quantityMilliunits, 2375);
+
+      expect(movements, hasLength(1));
+      expect(movements.single.businessId, businessId);
+      expect(movements.single.branchId, branch.id);
+      expect(movements.single.variantId, variants.single.id);
+      expect(movements.single.movementType, 'opening');
+      expect(movements.single.quantityDeltaMilliunits, 2375);
+      expect(movements.single.createdByUserId, user.id);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'rejects opening stock without a valid active database branch',
+      (tester) async {
+        await createBusiness();
+
+        await openCreateScreen(tester);
+        await fillValidForm(tester);
+
+        await enterFormField(tester, label: 'Opening Stock', value: '5');
+
+        await tester.tap(find.text('Save Product'));
+        await tester.pumpAndSettle();
+
+        final products = await database.select(database.products).get();
+        final variants = await database.select(database.productVariants).get();
+        final stocks = await database.select(database.branchStocks).get();
+        final movements = await database.select(database.stockMovements).get();
+
+        expect(
+          find.text(
+            'Select a valid active branch before entering opening stock.',
+          ),
+          findsOneWidget,
+        );
+
+        expect(products, isEmpty);
+        expect(variants, isEmpty);
+        expect(stocks, isEmpty);
+        expect(movements, isEmpty);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 
