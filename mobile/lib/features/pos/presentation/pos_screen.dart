@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/application_session_controller.dart';
 import '../models/pos_catalog_item.dart';
 import '../services/pos_catalog_service.dart';
+import 'widgets/pos_product_image.dart';
 
 class PosScreen extends StatefulWidget {
   const PosScreen({
@@ -276,16 +277,12 @@ class _PosScreenState extends State<PosScreen> {
                                 return Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
+                                    SizedBox(
                                       width: 42,
                                       height: 42,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEAF2F8),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        Icons.inventory_2_outlined,
-                                        color: Color(0xFF164E75),
+                                      child: PosProductImage(
+                                        imagePath: item.imagePath,
+                                        fallbackIconSize: 22,
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -741,31 +738,27 @@ class _PosProductCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(
-                        Icons.inventory_2_outlined,
-                        size: 38,
-                        color: Colors.blueGrey.shade300,
-                      ),
-                      if (quantityMilliunits > 0)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: CircleAvatar(
-                            radius: 12,
-                            backgroundColor: const Color(0xFF164E75),
-                            child: const Icon(
-                              Icons.check,
-                              size: 15,
-                              color: Colors.white,
-                            ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: PosProductImage(imagePath: item.imagePath),
+                    ),
+                    if (quantityMilliunits > 0)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: const Color(0xFF164E75),
+                          child: const Icon(
+                            Icons.check,
+                            size: 15,
+                            color: Colors.white,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
               Text(
